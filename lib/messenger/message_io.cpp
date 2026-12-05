@@ -26,7 +26,8 @@ void MessageIO::Write(std::string&& message, std::stop_token token) {
             TryWrite(std::move(message));
             return;
         } catch (system::SystemTimeoutError const&) {
-            LOG(Debug) << "Timeout in Write";
+        } catch (system::IpcResourceNotFound const& exc) {
+            throw IpcResourceDeleted(exc.what());
         }
     }
     LOG(Debug) << "Interrupted by stop_token in Write";
@@ -37,7 +38,8 @@ std::string MessageIO::Read(std::stop_token token) {
         try {
             return TryRead();
         } catch (system::SystemTimeoutError const&) {
-            LOG(Debug) << "Timeout in Read";
+        } catch (system::IpcResourceNotFound const& exc) {
+            throw IpcResourceDeleted(exc.what());
         }
     }
     LOG(Debug) << "Interruped by stop_token in Read";
@@ -47,9 +49,10 @@ std::string MessageIO::Read(std::stop_token token) {
 std::string MessageIO::TryRead() {
     ipc_resources_->OurReadSemaphore().Dec(semop_timeout_);
 
+    CheckControlArea();
+
     auto const& payload = ipc_resources_->OurMsgPlace().payload;
     std::string message{payload, std::ranges::find(payload, '\0')};
-    LOG(Debug) << "Received '" << message << '\'';
     if constexpr (kDebugCleanReadMessages) {
         std::memcpy(ipc_resources_->OurMsgPlace().payload, kCleanMsgText.data(),
                     kCleanMsgText.size() + 1);
@@ -67,7 +70,6 @@ void MessageIO::TryWrite(std::string&& message) {
         throw WriteError{"Message is too long"};
     }
 
-    LOG(Debug) << "Sending '" << message << "'...";
     UserTextMsg user_text_msg;
     std::memcpy(user_text_msg.payload, message.c_str(), message.size() + 1);
 
@@ -81,12 +83,15 @@ void MessageIO::TryWrite(std::string&& message) {
 
 void MessageIO::CheckControlArea() {
     if (util::IsFlagSet(ipc_resources_->ControlArea(), EControlArea::kShutdown)) {
-        LOG(Info) << "Exit control byte is set!";
         throw ControlExit{};
     }
 }
 
 void MessageIO::SendControl(EControlArea control) {
     util::SetFlags(ipc_resources_->ControlArea(), control);
-    ipc_resources_->TheirReadSemaphore().Inc();
+    try {
+        ipc_resources_->TheirReadSemaphore().Inc();
+    } catch (system::IpcResourceNotFound const& exc) {
+        throw IpcResourceDeleted{exc.what()};
+    }
 }

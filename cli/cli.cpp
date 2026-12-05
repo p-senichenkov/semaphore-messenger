@@ -13,6 +13,7 @@
 
 #include <sys/types.h>
 
+#include "lib/messenger/message_io.h"
 #include "lib/messenger/message_queue.h"
 #include "lib/util/ensure.h"
 #include "lib/util/log.h"
@@ -101,6 +102,8 @@ void CliBase::MainLoop() {
 
     try {
         threads_->GetFuture().get();
+    } catch (messenger::GracefulShutdown const& exc) {
+        std::cout << "Not-an-error: " << exc.what() << '\n';
     } catch (std::exception const& exc) {
         std::cout << "Error: " << exc.what() << '\n';
     }

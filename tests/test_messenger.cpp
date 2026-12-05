@@ -1,9 +1,11 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <utility>
 
 #include <sys/shm.h>
 
+#include "lib/messenger/message_io.h"
 #include "tests/assert.h"
 #include "tests/mocks.h"
 #include "tests/util.h"
@@ -12,16 +14,24 @@ using namespace tests;
 using namespace std::chrono_literals;
 
 namespace {
+auto MessengerRunner(std::function<void(MockedMessengerBase&)> body) {
+    return [body](std::unique_ptr<MockedMessengerBase>& messenger) {
+        try {
+            body(*messenger);
+        } catch (messenger::GracefulShutdown const& exc) {
+            LOG(Debug) << "Graceful shutdown in test: " << exc.what();
+        }
+    };
+}
+
 void TestWithMasterMessenger(std::function<void(MockedMessengerBase&)> body) {
-    TestWithIPCResources<MasterMockedMessenger>(
-            std::make_unique<MasterMockedMessenger>(),
-            [body](std::unique_ptr<MasterMockedMessenger>& messenger) { body(*messenger); });
+    TestWithIPCResources<MockedMessengerBase>(std::make_unique<MasterMockedMessenger>(),
+                                              MessengerRunner(std::move(body)));
 }
 
 void TestWithSlaveMessenger(pid_t master_pid, std::function<void(MockedMessengerBase&)> body) {
-    TestWithIPCResources<SlaveMockedMessenger>(
-            std::make_unique<SlaveMockedMessenger>(master_pid),
-            [body](std::unique_ptr<SlaveMockedMessenger>& messenger) { body(*messenger); });
+    TestWithIPCResources<MockedMessengerBase>(std::make_unique<SlaveMockedMessenger>(master_pid),
+                                              MessengerRunner(std::move(body)));
 }
 }  // namespace
 
@@ -87,8 +97,29 @@ MSG_TEST(SendBlocks) {
             });
 }
 
+MSG_TEST(GracefulShutdown) {
+    ForkTest(
+            []() {
+                TestWithIPCResources<MockedMessengerBase>(
+                        std::make_unique<MasterMockedMessenger>(),
+                        [](std::unique_ptr<MockedMessengerBase>& messenger) {
+                            messenger->Sleep(200ms).RunSynchronously(500ms);
+                        });
+            },
+            [](pid_t parent_pid) {
+                TestWithIPCResources<MockedMessengerBase>(
+                        std::make_unique<SlaveMockedMessenger>(parent_pid),
+                        [](std::unique_ptr<MockedMessengerBase>& messenger) {
+                            AssertThrows<messenger::GracefulShutdown>([&messenger]() {
+                                messenger->Receive("Wait...").RunSynchronously(3s);
+                            });
+                        });
+            });
+}
+
 int main() {
     MSG_RUN_TEST(SimpleMessagePassing);
     MSG_RUN_TEST(ReceiveBlocks);
     MSG_RUN_TEST(SendBlocks);
+    MSG_RUN_TEST(GracefulShutdown);
 }

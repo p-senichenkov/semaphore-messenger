@@ -2,7 +2,9 @@
 
 #include <chrono>
 #include <cstddef>
+#include <format>
 #include <memory>
+#include <stdexcept>
 #include <stop_token>
 #include <string>
 #include <utility>
@@ -11,8 +13,17 @@
 #include "lib/resources/holder.h"
 
 namespace messenger {
-struct ControlExit : public std::runtime_error {
-    ControlExit() : std::runtime_error("Exit byte is set") {}
+struct GracefulShutdown : public std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
+struct ControlExit : public GracefulShutdown {
+    ControlExit() : GracefulShutdown("Exit byte is set") {}
+};
+
+struct IpcResourceDeleted : public GracefulShutdown {
+    explicit IpcResourceDeleted(std::string&& msg)
+        : GracefulShutdown(std::format("IPC resource deleted by peer: {}", std::move(msg))) {}
 };
 
 // An attempt to write a bad message

@@ -20,4 +20,10 @@ public:
     explicit SystemTimeoutError(std::string&& op)
         : std::runtime_error(std::format("Timeout in {}", std::move(op))) {}
 };
+
+class IpcResourceNotFound : public std::runtime_error {
+public:
+    explicit IpcResourceNotFound(std::string res_type, int id)
+        : std::runtime_error(std::format("{} {} not found", res_type, id)) {}
+};
 }  // namespace messenger::system

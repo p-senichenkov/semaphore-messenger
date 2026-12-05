@@ -8,9 +8,11 @@
 #include <utility>
 
 #include "lib/handshake/handshake.h"
+#include "lib/messages/control_area.h"
 #include "lib/messenger/message_io.h"
 #include "lib/resources/holder.h"
 #include "lib/util/ensure.h"
+#include "lib/util/log.h"
 
 namespace messenger {
 class IMessenger {
@@ -22,12 +24,18 @@ public:
 
     // I don't want to manage statuses, so just provide a separate function
     virtual void Handshake() = 0;
+
+    virtual void Stop() = 0;
 };
 
 class MessengerBase : public IMessenger {
 public:
     explicit MessengerBase(std::chrono::milliseconds semop_timeout)
         : semop_timeout_(semop_timeout) {}
+
+    ~MessengerBase() override {
+        Stop();
+    }
 
     void Write(std::string&& msg, std::stop_token token) final {
         ENSURE(message_io_);
@@ -47,6 +55,17 @@ public:
     // TODO: Something better?
     IpcResourcesPublicIDs IpcResourcesIDs() const noexcept {
         return message_io_->IpcResourcesIDs();
+    }
+
+    void Stop() final {
+        if (message_io_) {
+            try {
+                message_io_->SendControl(EControlArea::kShutdown);
+            } catch (GracefulShutdown const& exc) {
+                LOG(Info) << "Graceful shutdown exception during trying to stop messenger: "
+                          << exc.what();
+            }
+        }
     }
 
 protected:

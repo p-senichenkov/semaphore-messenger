@@ -3,10 +3,15 @@
 #include <cerrno>
 #include <chrono>
 #include <ctime>
+#include <format>
+#include <functional>
+#include <string>
+#include <utility>
 
 #include <sys/sem.h>
 
 #include "lib/system/system_error.h"
+#include "lib/util/ensure.h"
 
 namespace messenger::system {
 /// @brief Non-owning semaphore handle
@@ -27,19 +32,10 @@ public:
         Operate(+1);
     }
 
-    bool CanDecImmediately() const {
-        return Get() > 0;
-    }
-
 private:
     void Operate(short delta) const {
         sembuf op{index_, delta, 0};
-        while (semop(set_id_, &op, 1) == -1) {
-            if (errno == EINTR) {
-                continue;
-            }
-            throw SystemError{"semtimedop"};
-        }
+        CheckErrCode([id = set_id_, &op]() { return semop(id, &op, 1); }, "semop");
     }
 
     template <typename Rep, typename Period>
@@ -48,25 +44,31 @@ private:
         auto seconds = std::chrono::floor<std::chrono::seconds>(timeout);
         auto nanoseconds = std::chrono::floor<std::chrono::nanoseconds>(timeout - seconds);
         timespec_timeout = timespec{.tv_sec = seconds.count(), .tv_nsec = nanoseconds.count()};
+        // Without this we couldn't say what does EINVAL stand for 😭
+        ENSURE_MSG(timespec_timeout.tv_sec >= 0 && timespec_timeout.tv_nsec >= 0 &&
+                           timespec_timeout.tv_nsec <= 1'000'000'000,
+                   std::format("Invalid timeout: {}", timeout));
 
         sembuf op{index_, delta, 0};
-        while (semtimedop(set_id_, &op, 1, &timespec_timeout) == -1) {
-            if (errno == EINTR) {
-                continue;
-            }
-            if (errno == EAGAIN) {
-                throw SystemTimeoutError{"semtimedop"};
-            }
-            throw SystemError{"semtimedop"};
-        }
+        CheckErrCode([id = set_id_, &op,
+                      &timespec_timeout]() { return semtimedop(id, &op, 1, &timespec_timeout); },
+                     "semtimedop");
     }
 
-    int Get() const {
-        int val = semctl(set_id_, index_, GETVAL);
-        if (val < 0) {
-            throw SystemError{"semctl"};
+    void CheckErrCode(std::function<int()> op, std::string&& op_name) const {
+        while (op() == -1) {
+            int const error = errno;
+            if (error == EINTR) {
+                continue;
+            }
+            if (error == EAGAIN) {
+                throw SystemTimeoutError{std::move(op_name)};
+            }
+            if (error == EIDRM || error == EINVAL) {
+                throw IpcResourceNotFound{"Semaphore set", set_id_};
+            }
+            throw SystemError{std::move(op_name)};
         }
-        return val;
     }
 
     int set_id_;

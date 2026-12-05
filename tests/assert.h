@@ -11,6 +11,8 @@
 #include <unistd.h>
 #include <utility>
 
+#include "lib/util/log.h"
+
 namespace tests {
 void Fail(std::string&& msg, std::source_location loc = std::source_location::current()) {
     std::cerr << std::format("[PID {}] {}:{}: {}\n", getpid(), loc.file_name(), loc.line(),
@@ -32,8 +34,8 @@ void AssertThrows(std::function<void()>&& body) {
     try {
         body();
         Fail("Did not throw any exception");
-    } catch (Exc const&) {
-        // Succeed
+    } catch (Exc const& exc) {
+        LOG(Debug) << "Correct exception: " << exc.what();
     } catch (std::exception const& e) {
         // Cannot simply re-throw here...
         Fail(std::format("e.what()"));
