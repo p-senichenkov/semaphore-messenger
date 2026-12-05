@@ -1,5 +1,6 @@
 #include "lib/system/shared_memory.h"
 
+#include <cerrno>
 #include <cstddef>
 
 #include <sys/ipc.h>
@@ -64,4 +65,16 @@ SharedMemoryMap::SharedMemoryMap(int id) {
 
 SharedMemoryMap::~SharedMemoryMap() {
     Detach(data_);
+}
+
+bool messenger::system::DoSharedMemoryExist(int id) {
+    shmid_ds info{};
+
+    if (shmctl(id, IPC_STAT, &info) == 0) {
+        return true;
+    }
+    if (errno == EINVAL || errno == EIDRM) {
+        return false;
+    }
+    throw SystemError{"shmctl(IPC_STAT)"};
 }

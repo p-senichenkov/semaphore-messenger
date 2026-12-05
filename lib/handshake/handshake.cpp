@@ -46,10 +46,10 @@ std::unique_ptr<IpcResourcesOwner> DoMasterHandshake(pid_t pid) {
 
         auto resources = std::make_unique<IpcResourcesOwner>(
                 kSharedMemoryByteSize, kSemaphoreInitialValues, kFixedIpcResourceIndices);
+        auto resources_ids = resources->IpcResourcesIDs();
         IpcIDs ids{
-
-                .shared_memory_id = resources->SharedMemoryId(),
-                .semaphore_set_id = resources->SemaphoreSetId(),
+                .shared_memory_id = resources_ids.shared_memory_id,
+                .semaphore_set_id = resources_ids.semaphore_set_id,
                 .indices = kFixedIpcResourceIndices,
         };
         connection.SendIpcIDs(std::move(ids));

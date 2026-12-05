@@ -1,5 +1,4 @@
 #include <cstddef>
-#include <exception>
 #include <format>
 #include <stdexcept>
 #include <stop_token>
@@ -10,6 +9,7 @@
 #include "lib/util/async_threads.h"
 #include "lib/util/log.h"
 #include "tests/assert.h"
+#include "tests/util.h"
 
 using namespace tests;
 using namespace std::chrono_literals;
@@ -44,34 +44,21 @@ auto MakeWork(unsigned short thread_id, unsigned short steps_before_throw, bool 
 }
 
 MSG_TEST(AsyncThreads) {
-    AssertThrows<ExceptionFromThread>([]() {
-        messenger::util::AsyncThreads threads{MakeWork(1, 2, true), MakeWork(2, 6, false),
-                                              MakeWork(3, 10, false), MakeWork(4, 14, false)};
+    messenger::util::AsyncThreads threads{MakeWork(1, 2, true), MakeWork(2, 6, false),
+                                          MakeWork(3, 10, false), MakeWork(4, 14, false)};
 
-        for (std::size_t i = 0; i < 10; ++i) {
-            LOG(Debug) << "Waiting...";
-            std::this_thread::sleep_for(300ms);
-            threads.CheckException();
-        }
-        throw std::runtime_error{"Main worker made to the end without exceptions"};
-    });
+    auto future = threads.GetFuture();
+    ExtractException<ExceptionFromThread>(future, 3s);
 }
 
 MSG_TEST(AsyncThreadsCancel) {
-    try {
-        messenger::util::AsyncThreads threads{MakeWork(1, 15, false), MakeWork(2, 15, false)};
+    messenger::util::AsyncThreads threads{MakeWork(1, 15, false), MakeWork(2, 15, false)};
 
-        for (std::size_t i = 0; i < 3; ++i) {
-            LOG(Debug) << "Waiting...";
-            std::this_thread::sleep_for(300ms);
-            threads.CheckException();
-        }
-        threads.Stop();
-        std::this_thread::sleep_for(500ms);
-        threads.CheckException();
-    } catch (std::exception const& exc) {
-        Fail(exc.what());
-    }
+    std::this_thread::sleep_for(500ms);
+    threads.Stop();
+    std::this_thread::sleep_for(500ms);
+    auto future = threads.GetFuture();
+    ExtractValue(future, 500ms);
 }
 
 int main() {

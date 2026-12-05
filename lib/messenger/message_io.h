@@ -1,7 +1,9 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
+#include <stop_token>
 #include <string>
 #include <utility>
 
@@ -13,29 +15,40 @@ struct ControlExit : public std::runtime_error {
     ControlExit() : std::runtime_error("Exit byte is set") {}
 };
 
+// An attempt to write a bad message
+struct WriteError : public std::runtime_error {
+    explicit WriteError(std::string&& msg) : std::runtime_error(msg) {}
+};
+
 // WARN: Calling a single function from multiple threads *is not* safe
 // Calling different functions concurrently *is* safe
 class MessageIO {
 public:
-    // An attempt to write a bad message
-    struct WriteError : public std::runtime_error {
-        explicit WriteError(std::string&& msg) : std::runtime_error(msg) {}
-    };
+    MessageIO(std::unique_ptr<IIpcResources>&& resources, std::chrono::milliseconds semop_timeout)
+        : semop_timeout_(semop_timeout), ipc_resources_(std::move(resources)) {}
 
-    explicit MessageIO(std::unique_ptr<IIpcResources>&& resources)
-        : ipc_resources_(std::move(resources)) {}
+    void Write(std::string&& message, std::stop_token token);
 
-    void Write(std::string&& message);
-    bool CanWriteImmediately() const;
-
-    /// @throws ControlExit
-    std::string Read();
-    // TODO: Most likely not needed, remove
-    bool CanReadImmediately() const;
+    // NOTE: If stopped by stop_token, return value is not specified
+    std::string Read(std::stop_token token);
 
     void SendControl(EControlArea control);
 
+    // For testing purposes only
+    // TODO: Something more encapsulated?
+    IpcResourcesPublicIDs IpcResourcesIDs() const noexcept {
+        return ipc_resources_->IpcResourcesIDs();
+    }
+
 private:
+    std::string TryRead();
+    void TryWrite(std::string&& message);
+
+    // TODO: Should be const, but I'm too lazy to write x2 getters in IPC resources
+    void CheckControlArea();
+
+    std::chrono::milliseconds semop_timeout_;
+
     std::unique_ptr<IIpcResources> ipc_resources_;
 };
 }  // namespace messenger

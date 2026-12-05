@@ -1,22 +1,26 @@
+#include <memory>
 #include <unistd.h>
 
 #include <sys/types.h>
 
 #include "lib/handshake/handshake.h"
+#include "lib/resources/holder.h"
 #include "tests/assert.h"
-#include "tests/fork_utils.h"
+#include "tests/util.h"
 
 using namespace tests;
 
 MSG_TEST(HandshakeSucceeds) {
     tests::ForkTest(
-            [](pid_t) {
-                auto resources = messenger::handshake::DoMasterHandshake(getpid());
-                ASSERT(resources);
+            []() {
+                TestWithIPCResources<messenger::IIpcResources>(
+                        messenger::handshake::DoMasterHandshake(getpid()),
+                        [](std::unique_ptr<messenger::IIpcResources>&) {});
             },
             [](pid_t parent_pid) {
-                auto resources = messenger::handshake::DoSlaveHandshake(parent_pid);
-                ASSERT(resources);
+                TestWithIPCResources<messenger::IIpcResources>(
+                        messenger::handshake::DoSlaveHandshake(parent_pid),
+                        [](std::unique_ptr<messenger::IIpcResources>&) {});
             });
 }
 

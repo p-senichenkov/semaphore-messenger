@@ -93,4 +93,6 @@ private:
     int id_ = -1;
     void* data_ = nullptr;
 };
+
+bool DoSharedMemoryExist(int id);
 }  // namespace messenger::system

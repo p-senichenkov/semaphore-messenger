@@ -1,4 +1,6 @@
+#include <atomic>
 #include <chrono>
+#include <exception>
 #include <functional>
 #include <future>
 #include <initializer_list>
@@ -12,21 +14,30 @@ namespace messenger::util {
 class AsyncThreads {
 public:
     using Task = std::function<void(std::stop_token)>;
+    using Tasks = std::initializer_list<Task>;
 
-    AsyncThreads(std::initializer_list<Task>&& tasks);
+    explicit AsyncThreads(Tasks&& tasks);
 
     AsyncThreads(AsyncThreads const&) = delete;
     AsyncThreads& operator=(AsyncThreads const&) = delete;
     AsyncThreads(AsyncThreads&&) = delete;
     AsyncThreads& operator=(AsyncThreads&&) = delete;
 
-    void CheckException() noexcept(false);
+    ~AsyncThreads() {
+        if (!stopped_.test_and_set()) {
+            Stop();
+        }
+    }
 
-    void Stop();
+    // NOTE: Can be called only once
+    std::future<void> GetFuture() {
+        return promise_.get_future();
+    }
+
+    void Stop() noexcept;
 
 private:
-    /// @return true -- must stop
-    bool CheckThreads();
+    std::exception_ptr CheckThreads();
 
     constexpr static auto kCheckTimeout = std::chrono::milliseconds{10};
     constexpr static auto kCheckPeriod = std::chrono::milliseconds{500};
@@ -34,9 +45,9 @@ private:
     std::vector<std::jthread> threads_;
     std::vector<std::future<void>> futures_;
     std::jthread checking_thread_;
+    std::atomic_flag stopped_ = ATOMIC_FLAG_INIT;
 
-    // Could use std::atomic<std::exception_ptr>, but exception_ptr is not trivially copyable
     std::promise<void> promise_;
-    std::future<void> future_;
+    std::atomic_flag promise_is_set_ = ATOMIC_FLAG_INIT;
 };
 }  // namespace messenger::util

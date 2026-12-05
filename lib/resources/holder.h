@@ -13,6 +13,11 @@
 #include "lib/system/shared_memory.h"
 
 namespace messenger {
+struct IpcResourcesPublicIDs {
+    int shared_memory_id;
+    int semaphore_set_id;
+};
+
 class IIpcResources {
 public:
     virtual ~IIpcResources() = default;
@@ -22,10 +27,12 @@ public:
     virtual UserTextMsg& OurMsgPlace() noexcept = 0;
     virtual UserTextMsg& TheirMsgPlace() noexcept = 0;
 
-    virtual system::Semaphore OurReadSemaphore() noexcept = 0;
-    virtual system::Semaphore OurWriteSemaphore() noexcept = 0;
-    virtual system::Semaphore TheirReadSemaphore() noexcept = 0;
-    virtual system::Semaphore TheirWriteSemaphore() noexcept = 0;
+    virtual system::Semaphore& OurReadSemaphore() noexcept = 0;
+    virtual system::Semaphore& OurWriteSemaphore() noexcept = 0;
+    virtual system::Semaphore& TheirReadSemaphore() noexcept = 0;
+    virtual system::Semaphore& TheirWriteSemaphore() noexcept = 0;
+
+    virtual IpcResourcesPublicIDs IpcResourcesIDs() const noexcept = 0;
 };
 
 class IpcResourcesBase : public IIpcResources {
@@ -60,19 +67,19 @@ public:
         return GetMemoryLayout().msg_places[their_queue_idx_];
     }
 
-    system::Semaphore OurReadSemaphore() noexcept final {
+    system::Semaphore& OurReadSemaphore() noexcept final {
         return Semaphores()[our_read_sem_idx_];
     }
 
-    system::Semaphore OurWriteSemaphore() noexcept final {
+    system::Semaphore& OurWriteSemaphore() noexcept final {
         return Semaphores()[our_write_sem_idx_];
     }
 
-    system::Semaphore TheirReadSemaphore() noexcept final {
+    system::Semaphore& TheirReadSemaphore() noexcept final {
         return Semaphores()[their_read_sem_idx_];
     }
 
-    system::Semaphore TheirWriteSemaphore() noexcept final {
+    system::Semaphore& TheirWriteSemaphore() noexcept final {
         return Semaphores()[their_write_sem_idx_];
     }
 
@@ -114,12 +121,8 @@ public:
         return semaphores_;
     }
 
-    int SharedMemoryId() const noexcept {
-        return shared_memory_.Id();
-    }
-
-    int SemaphoreSetId() const noexcept {
-        return semaphore_set_.Id();
+    IpcResourcesPublicIDs IpcResourcesIDs() const noexcept override {
+        return {shared_memory_.Id(), semaphore_set_.Id()};
     }
 
 private:
@@ -150,6 +153,10 @@ public:
 
     std::vector<system::Semaphore>& Semaphores() noexcept override {
         return semaphores_;
+    }
+
+    IpcResourcesPublicIDs IpcResourcesIDs() const noexcept override {
+        return {shared_memory_.Id(), semaphore_set_.Id()};
     }
 
 private:

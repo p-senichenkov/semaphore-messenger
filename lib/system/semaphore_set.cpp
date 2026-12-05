@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include <sys/ipc.h>
 #include <sys/sem.h>
 
 #include "lib/system/semaphore.h"
@@ -74,4 +75,17 @@ SemaphoreSetView::SemaphoreSetView(int id) : id_(id) {
 
 std::vector<Semaphore> SemaphoreSetView::Semaphores() const {
     return CreateSemaphores(id_, count_);
+}
+
+bool messenger::system::DoSemaphoreSetExist(int id) {
+    semid_ds info{};
+    SemctlArg args{.buf = &info};
+
+    if (semctl(id, 0, IPC_STAT, args) == 0) {
+        return true;
+    }
+    if (errno == EINVAL || errno == EIDRM) {
+        return false;
+    }
+    throw SystemError{"semctl(IPC_STAT)"};
 }

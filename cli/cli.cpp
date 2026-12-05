@@ -6,14 +6,18 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <type_traits>
 
 #include <sys/types.h>
 
-#include "lib/messages/user_text.h"
+#include "lib/messenger/message_queue.h"
 #include "lib/util/ensure.h"
+#include "lib/util/log.h"
+
+using namespace std::chrono_literals;
 
 namespace {
 struct ParsingError : public std::runtime_error {
@@ -79,28 +83,26 @@ std::optional<cli::CliParams> ParseParams(int argc, char const** argv) {
     }
     ENSURE_MSG(false, "Unreachable");
 }
+
+// TODO: 500ms?
+constexpr static auto kSemopTimeout = 1s;
 }  // namespace
 
 namespace cli {
 void CliBase::MainLoop() {
-    std::cout << "Starting listening thread...\n";
-    listening_thread_ = std::jthread{[this]() { Listen(); }};
+    LOG(Info) << "Starting listening and sending threads...\n";
+    threads_ = std::make_unique<messenger::util::AsyncThreads>(messenger::util::AsyncThreads::Tasks{
+            [this](std::stop_token token) { Listen(token); },
+            [this](std::stop_token token) { SendMessages(token); }});
     std::cout << "Ready to send messages. Ctrl+D to stop\n";
-    while (working_) {
-        std::string line;
-        std::getline(std::cin, line);
-        if (!std::cin) {
-            working_ = false;
-            break;
-        }
-        if (line.size() >= messenger::kMaxPayloadSizeBytes) {
-            std::cout << "Message is too long! Max size is " << messenger::kMaxPayloadSizeBytes
-                      << '\n';
-        } else if (line.empty()) {
-            std::cout << "Skipping empty message...\n";
-        } else {
-            messenger_->Write(std::move(line));
-        }
+    // TODO: Fix SIGINT
+    std::cout << "Please do not interrupt with Ctrl+C. Otherwise you'll have to clean up IPC "
+                 "resources manually with `ipcrm` 🥺\n";
+
+    try {
+        threads_->GetFuture().get();
+    } catch (std::exception const& exc) {
+        std::cout << "Error: " << exc.what() << '\n';
     }
 
     std::cout << "Stopping...\n";
@@ -108,7 +110,7 @@ void CliBase::MainLoop() {
 
 std::unique_ptr<messenger::IMessenger> MasterCli::Init() {
     pid_t pid = getpid();
-    auto messenger = std::make_unique<messenger::MasterMessenger>(pid);
+    auto messenger = std::make_unique<messenger::MasterMessenger>(pid, kSemopTimeout);
     std::cout << "Ready to accept peer, our PID is " << pid << '\n';
     std::cout << "Start peer with `" << Params().executable_name << ' ' << pid << "`\n";
     return messenger;
@@ -118,7 +120,7 @@ std::unique_ptr<messenger::IMessenger> SlaveCli::Init() {
     ENSURE(Params().peer_pid);
     auto const pid = *Params().peer_pid;
     std::cout << "Connecting to peer at PID " << pid << '\n';
-    return std::make_unique<messenger::SlaveMessenger>(pid);
+    return std::make_unique<messenger::SlaveMessenger>(pid, kSemopTimeout);
 }
 
 void RunCli(int argc, char const** argv) {

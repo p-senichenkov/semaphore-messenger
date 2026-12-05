@@ -62,4 +62,6 @@ private:
     unsigned short count_;
     int id_;
 };
+
+bool DoSemaphoreSetExist(int id);
 }  // namespace messenger::system

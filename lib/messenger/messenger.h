@@ -1,12 +1,14 @@
 #pragma once
 
+#include <chrono>
 #include <memory>
+#include <stop_token>
 #include <string>
 #include <unistd.h>
 #include <utility>
 
 #include "lib/handshake/handshake.h"
-#include "lib/messenger/message_queue.h"
+#include "lib/messenger/message_io.h"
 #include "lib/resources/holder.h"
 #include "lib/util/ensure.h"
 
@@ -15,8 +17,8 @@ class IMessenger {
 public:
     virtual ~IMessenger() = default;
 
-    virtual void Write(std::string&& msg) = 0;
-    virtual std::string WaitRead() = 0;
+    virtual void Write(std::string&& msg, std::stop_token) = 0;
+    virtual std::string WaitRead(std::stop_token) = 0;
 
     // I don't want to manage statuses, so just provide a separate function
     virtual void Handshake() = 0;
@@ -24,30 +26,42 @@ public:
 
 class MessengerBase : public IMessenger {
 public:
-    void Write(std::string&& msg) final {
-        ENSURE(message_queue_);
-        message_queue_->Write(std::move(msg));
+    explicit MessengerBase(std::chrono::milliseconds semop_timeout)
+        : semop_timeout_(semop_timeout) {}
+
+    void Write(std::string&& msg, std::stop_token token) final {
+        ENSURE(message_io_);
+        message_io_->Write(std::move(msg), std::move(token));
     }
 
-    std::string WaitRead() final {
-        ENSURE(message_queue_);
-        return message_queue_->WaitRead();
+    std::string WaitRead(std::stop_token token) final {
+        ENSURE(message_io_);
+        return message_io_->Read(std::move(token));
     }
 
     void Handshake() final {
-        message_queue_ = std::make_unique<MessageQueue>(HandshakeImpl());
+        message_io_ = std::make_unique<MessageIO>(HandshakeImpl(), semop_timeout_);
+    }
+
+    // "Hide" from the interface
+    // TODO: Something better?
+    IpcResourcesPublicIDs IpcResourcesIDs() const noexcept {
+        return message_io_->IpcResourcesIDs();
     }
 
 protected:
     virtual std::unique_ptr<IIpcResources> HandshakeImpl() const = 0;
 
 private:
-    std::unique_ptr<MessageQueue> message_queue_;
+    std::chrono::milliseconds semop_timeout_;
+
+    std::unique_ptr<MessageIO> message_io_;
 };
 
 class MasterMessenger final : public MessengerBase {
 public:
-    explicit MasterMessenger(pid_t pid) : pid_(pid) {}
+    MasterMessenger(pid_t pid, std::chrono::milliseconds semop_timeout)
+        : MessengerBase(std::move(semop_timeout)), pid_(pid) {}
 
     std::unique_ptr<IIpcResources> HandshakeImpl() const override {
         return handshake::DoMasterHandshake(pid_);
@@ -59,7 +73,8 @@ private:
 
 class SlaveMessenger final : public MessengerBase {
 public:
-    explicit SlaveMessenger(pid_t master_pid) : master_pid_(master_pid) {}
+    SlaveMessenger(pid_t master_pid, std::chrono::milliseconds semop_timeout)
+        : MessengerBase(std::move(semop_timeout)), master_pid_(master_pid) {}
 
     std::unique_ptr<IIpcResources> HandshakeImpl() const override {
         return handshake::DoSlaveHandshake(master_pid_);

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cerrno>
+#include <chrono>
+#include <ctime>
 
 #include <sys/sem.h>
 
@@ -14,6 +16,11 @@ public:
 
     void Dec() const {
         Operate(-1);
+    }
+
+    template <typename Rep, typename Period>
+    void Dec(std::chrono::duration<Rep, Period> timeout) const {
+        Operate(-1, timeout);
     }
 
     void Inc() const {
@@ -31,7 +38,26 @@ private:
             if (errno == EINTR) {
                 continue;
             }
-            throw SystemError{"semop"};
+            throw SystemError{"semtimedop"};
+        }
+    }
+
+    template <typename Rep, typename Period>
+    void Operate(short delta, std::chrono::duration<Rep, Period> timeout) const {
+        timespec timespec_timeout;
+        auto seconds = std::chrono::floor<std::chrono::seconds>(timeout);
+        auto nanoseconds = std::chrono::floor<std::chrono::nanoseconds>(timeout - seconds);
+        timespec_timeout = timespec{.tv_sec = seconds.count(), .tv_nsec = nanoseconds.count()};
+
+        sembuf op{index_, delta, 0};
+        while (semtimedop(set_id_, &op, 1, &timespec_timeout) == -1) {
+            if (errno == EINTR) {
+                continue;
+            }
+            if (errno == EAGAIN) {
+                throw SystemTimeoutError{"semtimedop"};
+            }
+            throw SystemError{"semtimedop"};
         }
     }
 

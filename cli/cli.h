@@ -3,6 +3,8 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <stdexcept>
+#include <stop_token>
 #include <string_view>
 #include <thread>
 #include <unistd.h>
@@ -10,8 +12,10 @@
 
 #include <sys/types.h>
 
+#include "lib/messenger/message_queue.h"
 #include "lib/messenger/messenger.h"
 #include "lib/util/ensure.h"
+#include "lib/util/log.h"
 
 namespace cli {
 struct CliParams {
@@ -42,13 +46,34 @@ protected:
     }
 
 private:
+    struct EOFError : public std::runtime_error {
+        EOFError() : std::runtime_error("EOF") {}
+    };
+
     void MainLoop();
 
-    void Listen() {
-        while (working_) {
-            // TODO: Exceptions (especially ExitFlag) won't propagate here
-            auto msg = messenger_->WaitRead();
+    void Listen(std::stop_token token) {
+        while (!token.stop_requested()) {
+            auto msg = messenger_->WaitRead(token);
             std::cout << "Got message: " << msg << '\n';
+        }
+    }
+
+    void SendMessages(std::stop_token token) {
+        while (!token.stop_requested()) {
+            std::string line;
+            std::getline(std::cin, line);
+            if (!std::cin) {
+                throw EOFError();
+            }
+            if (line.size() >= messenger::kMaxPayloadSizeBytes) {
+                std::cout << "Message is too long. Max size is " << messenger::kMaxPayloadSizeBytes
+                          << '\n';
+            } else if (line.empty()) {
+                LOG(Info) << "Skipping empty message...\n";
+            } else {
+                messenger_->Write(std::move(line), token);
+            }
         }
     }
 
@@ -56,8 +81,9 @@ private:
 
     std::unique_ptr<messenger::IMessenger> messenger_;
 
+    std::unique_ptr<messenger::util::AsyncThreads> threads_;
+
     std::jthread listening_thread_;
-    bool working_ = true;
 };
 
 class MasterCli final : public CliBase {
