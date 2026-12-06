@@ -14,6 +14,7 @@
 
 #include "lib/messenger/message_queue.h"
 #include "lib/messenger/messenger.h"
+#include "lib/system/iostream.h"
 #include "lib/util/ensure.h"
 #include "lib/util/log.h"
 
@@ -60,12 +61,17 @@ private:
     }
 
     void SendMessages(std::stop_token token) {
+        using namespace std::chrono_literals;
+
         while (!token.stop_requested()) {
-            std::string line;
-            std::getline(std::cin, line);
+            auto maybe_line = messenger::system::TryReadline(200ms);
             if (!std::cin) {
                 throw EOFError();
             }
+            if (!maybe_line) {
+                continue;
+            }
+            auto line = std::move(*maybe_line);
             if (line.size() >= messenger::kMaxPayloadSizeBytes) {
                 std::cout << "Message is too long. Max size is " << messenger::kMaxPayloadSizeBytes
                           << '\n';
