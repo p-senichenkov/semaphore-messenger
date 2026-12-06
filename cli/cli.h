@@ -5,18 +5,17 @@
 #include <optional>
 #include <stdexcept>
 #include <stop_token>
+#include <string>
 #include <string_view>
-#include <thread>
 #include <unistd.h>
 #include <utility>
 
 #include <sys/types.h>
 
+#include "lib/messenger/message_io.h"
 #include "lib/messenger/message_queue.h"
 #include "lib/messenger/messenger.h"
-#include "lib/system/iostream.h"
 #include "lib/util/ensure.h"
-#include "lib/util/log.h"
 
 namespace cli {
 struct CliParams {
@@ -47,49 +46,19 @@ protected:
     }
 
 private:
-    struct EOFError : public std::runtime_error {
-        EOFError() : std::runtime_error("EOF") {}
+    struct UserInterrupt : public messenger::GracefulShutdown {
+        explicit UserInterrupt(std::string&& intr_type)
+            : messenger::GracefulShutdown{std::move(intr_type)} {}
     };
 
     void MainLoop();
-
-    void Listen(std::stop_token token) {
-        while (!token.stop_requested()) {
-            auto msg = messenger_->WaitRead(token);
-            std::cout << "Got message: " << msg << '\n';
-        }
-    }
-
-    void SendMessages(std::stop_token token) {
-        using namespace std::chrono_literals;
-
-        while (!token.stop_requested()) {
-            auto maybe_line = messenger::system::TryReadline(200ms);
-            if (!std::cin) {
-                throw EOFError();
-            }
-            if (!maybe_line) {
-                continue;
-            }
-            auto line = std::move(*maybe_line);
-            if (line.size() >= messenger::kMaxPayloadSizeBytes) {
-                std::cout << "Message is too long. Max size is " << messenger::kMaxPayloadSizeBytes
-                          << '\n';
-            } else if (line.empty()) {
-                LOG(Info) << "Skipping empty message...\n";
-            } else {
-                messenger_->Write(std::move(line), token);
-            }
-        }
-    }
+    void Listen(std::stop_token token);
+    void SendMessages(std::stop_token token);
 
     CliParams params_;
 
     std::unique_ptr<messenger::IMessenger> messenger_;
-
     std::unique_ptr<messenger::util::AsyncThreads> threads_;
-
-    std::jthread listening_thread_;
 };
 
 class MasterCli final : public CliBase {

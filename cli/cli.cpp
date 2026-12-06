@@ -1,6 +1,8 @@
 #include "cli.h"
 
+#include <csignal>
 #include <exception>
+#include <future>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -15,8 +17,10 @@
 
 #include "lib/messenger/message_io.h"
 #include "lib/messenger/message_queue.h"
+#include "lib/system/iostream.h"
 #include "lib/util/ensure.h"
 #include "lib/util/log.h"
+#include "lib/util/signal.h"
 
 using namespace std::chrono_literals;
 
@@ -82,11 +86,12 @@ std::optional<cli::CliParams> ParseParams(int argc, char const** argv) {
         auto peer_pid = ParseParam<pid_t>(argv[1], "peer PID");
         return cli::CliParams{.executable_name = executable_name, .peer_pid = peer_pid};
     }
-    ENSURE_MSG(false, "Unreachable");
+    throw messenger::AssertionError{"Unreachable"};
 }
 
-// TODO: 500ms?
 constexpr static auto kSemopTimeout = 1s;
+constexpr static auto kReadlineTimeout = 200ms;
+constexpr static auto kIntrCheckPeriod = 400ms;
 }  // namespace
 
 namespace cli {
@@ -95,13 +100,22 @@ void CliBase::MainLoop() {
     threads_ = std::make_unique<messenger::util::AsyncThreads>(messenger::util::AsyncThreads::Tasks{
             [this](std::stop_token token) { Listen(token); },
             [this](std::stop_token token) { SendMessages(token); }});
-    std::cout << "Ready to send messages. Ctrl+D to stop\n";
-    // TODO: Fix SIGINT
-    std::cout << "Please do not interrupt with Ctrl+C. Otherwise you'll have to clean up IPC "
-                 "resources manually with `ipcrm` 🥺\n";
+    std::cout << "Ready to send messages. Ctrl+D or Ctrl+C to stop\n";
+
+    messenger::util::Signal<SIGINT> signal;
 
     try {
-        threads_->GetFuture().get();
+        auto future = threads_->GetFuture();
+        auto& interrupted = signal.Fired();
+        while (true) {
+            if (interrupted.test()) {
+                throw UserInterrupt{"Interrupt"};
+            }
+            if (future.wait_for(kIntrCheckPeriod) == std::future_status::ready) {
+                future.get();
+                break;
+            }
+        }
     } catch (messenger::GracefulShutdown const& exc) {
         std::cout << "Not-an-error: " << exc.what() << '\n';
     } catch (std::exception const& exc) {
@@ -109,6 +123,34 @@ void CliBase::MainLoop() {
     }
 
     std::cout << "Stopping...\n";
+}
+
+void CliBase::Listen(std::stop_token token) {
+    while (!token.stop_requested()) {
+        auto msg = messenger_->WaitRead(token);
+        std::cout << "Got message: " << msg << '\n';
+    }
+}
+
+void CliBase::SendMessages(std::stop_token token) {
+    while (!token.stop_requested()) {
+        auto maybe_line = messenger::system::TryReadline(kReadlineTimeout);
+        if (!std::cin) {
+            throw UserInterrupt{"EOF"};
+        }
+        if (!maybe_line) {
+            continue;
+        }
+        auto line = std::move(*maybe_line);
+        if (line.size() >= messenger::kMaxPayloadSizeBytes) {
+            std::cout << "Message is too long. Max size is " << messenger::kMaxPayloadSizeBytes
+                      << '\n';
+        } else if (line.empty()) {
+            LOG(Info) << "Skipping empty message...\n";
+        } else {
+            messenger_->Write(std::move(line), token);
+        }
+    }
 }
 
 std::unique_ptr<messenger::IMessenger> MasterCli::Init() {
