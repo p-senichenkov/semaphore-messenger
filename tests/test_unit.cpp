@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cstddef>
 #include <format>
 #include <stdexcept>
@@ -6,6 +7,7 @@
 #include <thread>
 #include <utility>
 
+#include "lib/util/async_queue.h"
 #include "lib/util/async_threads.h"
 #include "lib/util/log.h"
 #include "tests/assert.h"
@@ -14,6 +16,7 @@
 using namespace tests;
 using namespace std::chrono_literals;
 
+namespace {
 struct ExceptionFromThread : public std::runtime_error {
     ExceptionFromThread() : std::runtime_error("Exception from thread") {}
 };
@@ -42,6 +45,7 @@ auto MakeWork(unsigned short thread_id, unsigned short steps_before_throw, bool 
         Work(thread_id, steps_before_throw, exit_expected, token);
     };
 }
+}  // namespace
 
 MSG_TEST(AsyncThreads) {
     messenger::util::AsyncThreads threads{MakeWork(1, 2, true), MakeWork(2, 6, false),
@@ -61,7 +65,37 @@ MSG_TEST(AsyncThreadsCancel) {
     ExtractValue(future, 500ms);
 }
 
+MSG_TEST(AsyncQueue) {
+    messenger::util::AsyncQueue<int> queue;
+    messenger::util::AsyncThreads threads{
+            [&queue](std::stop_token) {
+                // Pushes don't block
+                auto start = std::chrono::steady_clock::now();
+                queue.Push(1);
+                queue.Push(2);
+                queue.Push(3);
+                ASSERT(std::chrono::steady_clock::now() - start < 10ms);
+
+                std::this_thread::sleep_for(500ms);
+                queue.Push(4);
+            },
+            [&queue](std::stop_token) {
+                // Waits don't block when data is available
+                auto start = std::chrono::steady_clock::now();
+                ASSERT(queue.WaitPop() == 1);
+                ASSERT(queue.WaitPop() == 2);
+                ASSERT(queue.WaitPop() == 3);
+                ASSERT(std::chrono::steady_clock::now() - start < 30ms);
+
+                // Wait blocks when data is unavailable
+                start = std::chrono::steady_clock::now();
+                ASSERT(queue.WaitPop() == 4);
+                ASSERT(std::chrono::steady_clock::now() - start >= 300ms);
+            }};
+}
+
 int main() {
     MSG_RUN_TEST(AsyncThreads);
     MSG_RUN_TEST(AsyncThreadsCancel);
+    MSG_RUN_TEST(AsyncQueue);
 }

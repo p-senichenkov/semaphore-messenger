@@ -16,7 +16,6 @@
 #include <sys/types.h>
 
 #include "lib/messenger/message_io.h"
-#include "lib/messenger/message_queue.h"
 #include "lib/system/iostream.h"
 #include "lib/util/ensure.h"
 #include "lib/util/log.h"

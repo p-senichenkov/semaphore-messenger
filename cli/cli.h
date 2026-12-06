@@ -3,7 +3,6 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <stop_token>
 #include <string>
 #include <string_view>
@@ -13,8 +12,8 @@
 #include <sys/types.h>
 
 #include "lib/messenger/message_io.h"
-#include "lib/messenger/message_queue.h"
 #include "lib/messenger/messenger.h"
+#include "lib/util/async_threads.h"
 #include "lib/util/ensure.h"
 
 namespace cli {

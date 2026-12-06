@@ -39,7 +39,7 @@ void AsyncThreads::Stop() noexcept {
     checking_thread_.request_stop();
 
     if (!promise_is_set_.test_and_set()) {
-        LOG(Debug) << "Setting value of promise, since there was no exception";
+        LOG(Debug) << "Async threads finished without exceptions";
         promise_.set_value();
     }
     stopped_.test_and_set();
