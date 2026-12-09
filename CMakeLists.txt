@@ -9,6 +9,7 @@ set(CMAKE_SKIP_INSTALL_RULES ON)
 set(CACHE{MSG_LOG_LEVEL} TYPE STRING HELP "Possible values: DEBUG, INFO" VALUE
                          "INFO")
 option(MSG_BUILD_CLI "Build CLI" ON)
+option(MSG_BUILD_TUI "Build TUI" ON)
 option(MSG_BUILD_TESTS "Build unit-tests" ON)
 
 include_directories(".")
@@ -17,6 +18,10 @@ add_subdirectory(lib)
 
 if(MSG_BUILD_CLI)
   add_subdirectory(cli)
+endif()
+
+if(MSG_BUILD_TUI)
+  add_subdirectory(tui)
 endif()
 
 if(MSG_BUILD_TESTS)
