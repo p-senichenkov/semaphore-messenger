@@ -9,4 +9,4 @@ target_sources(
          system/shared_memory.cpp
          messenger/message_io.cpp
          util/async_threads.cpp)
-target_compile_definitions(${NAME} PUBLIC MSG_LOG_LEVEL "${MSG_LOG_LEVEL}")
+target_compile_definitions(${NAME} PUBLIC MSG_LOG_LEVEL=${MSG_LOG_LEVEL})

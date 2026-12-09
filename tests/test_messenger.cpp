@@ -19,7 +19,7 @@ auto MessengerRunner(std::function<void(MockedMessengerBase&)> body) {
         try {
             body(*messenger);
         } catch (messenger::GracefulShutdown const& exc) {
-            LOG(Debug) << "Graceful shutdown in test: " << exc.what();
+            LOG(DEBUG) << "Graceful shutdown in test: " << exc.what();
         }
     };
 }

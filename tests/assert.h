@@ -35,7 +35,7 @@ void AssertThrows(std::function<void()>&& body) {
         body();
         Fail("Did not throw any exception");
     } catch (Exc const& exc) {
-        LOG(Debug) << "Correct exception: " << exc.what();
+        LOG(DEBUG) << "Correct exception: " << exc.what();
     } catch (std::exception const& e) {
         // Cannot simply re-throw here...
         Fail(std::format("e.what()"));

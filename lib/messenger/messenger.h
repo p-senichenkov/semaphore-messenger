@@ -62,7 +62,7 @@ public:
             try {
                 message_io_->SendControl(EControlArea::kShutdown);
             } catch (GracefulShutdown const& exc) {
-                LOG(Info) << "Graceful shutdown exception during trying to stop messenger: "
+                LOG(INFO) << "Graceful shutdown exception during trying to stop messenger: "
                           << exc.what();
             }
         }

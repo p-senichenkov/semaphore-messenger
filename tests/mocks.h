@@ -30,7 +30,7 @@ public:
     [[nodiscard(RUN_SYNC_WARN)]] MockedMessengerBase& Send(std::string&& message) {
         commands_.push_back([message = std::move(message)](messenger::IMessenger& msgr,
                                                            std::stop_token token) mutable {
-            LOG(Debug) << "Sending " << message << "...";
+            LOG(DEBUG) << "Sending " << message << "...";
             msgr.Write(std::move(message), std::move(token));
         });
         return *this;
@@ -38,7 +38,7 @@ public:
 
     [[nodiscard(RUN_SYNC_WARN)]] MockedMessengerBase& Receive(std::string const& message) {
         commands_.push_back([message](messenger::IMessenger& msgr, std::stop_token token) {
-            LOG(Debug) << "Receiving (expected message: " << message << ")...";
+            LOG(DEBUG) << "Receiving (expected message: " << message << ")...";
             ASSERT(msgr.WaitRead(token) == message);
         });
         return *this;
@@ -49,7 +49,7 @@ public:
             std::chrono::duration<Rep, Period>&& sleep_time) {
         commands_.push_back([sleep_time = std::move(sleep_time)](messenger::IMessenger&,
                                                                  std::stop_token token) {
-            LOG(Debug) << "Sleeping for " << sleep_time << "...";
+            LOG(DEBUG) << "Sleeping for " << sleep_time << "...";
             messenger::util::SleepFor(sleep_time, token);
         });
         return *this;

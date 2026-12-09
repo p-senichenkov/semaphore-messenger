@@ -30,7 +30,7 @@ void MessageIO::Write(std::string&& message, std::stop_token token) {
             throw IpcResourceDeleted(exc.what());
         }
     }
-    LOG(Debug) << "Interrupted by stop_token in Write";
+    LOG(DEBUG) << "Interrupted by stop_token in Write";
 }
 
 std::string MessageIO::Read(std::stop_token token) {
@@ -42,7 +42,7 @@ std::string MessageIO::Read(std::stop_token token) {
             throw IpcResourceDeleted(exc.what());
         }
     }
-    LOG(Debug) << "Interruped by stop_token in Read";
+    LOG(DEBUG) << "Interruped by stop_token in Read";
     return "";
 }
 

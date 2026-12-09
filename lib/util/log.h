@@ -1,29 +1,98 @@
 #pragma once
 
+#include <fstream>
 #include <iostream>
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <unistd.h>
+#include <variant>
 
-namespace messenger::log {
+#include "lib/util/ensure.h"
+#include "lib/util/misc.h"
+
+namespace messenger::log::detail {
 enum class ELogLevel {
     kDebug = 0,
     kInfo = 1,
 };
+}  // namespace messenger::log::detail
 
-#if not defined(MSG_LOG_LEVEL)
-#define MSG_LOG_LEVEL L_INFO
+// Kinda dirty, but more C++-ish than macros with same names and values
+constexpr static auto DEBUG =  // NOLINT(readability-identifier-naming)
+        messenger::log::detail::ELogLevel::kDebug;
+constexpr static auto INFO =  // NOLINT(readability-identifier-naming)
+        messenger::log::detail::ELogLevel::kInfo;
+
+namespace messenger::log {
+class GlobalLogConfig {
+public:
+    static std::ostream& Stream() {
+        return std::visit(
+                util::Overloaded{[](std::ostream* p) -> std::ostream& {
+                                     ENSURE_MSG(p, "Logging is not initialized");
+                                     return *p;
+                                 },
+                                 [](std::ofstream& stream) -> std::ostream& { return stream; }},
+                stream_);
+    }
+
+    constexpr static bool IsEnabledForLevel(detail::ELogLevel level) noexcept {
+        return static_cast<LogLevelNumType>(level) >= static_cast<LogLevelNumType>(kLogLevel);
+    }
+
+    static void Log2Stderr() {
+        stream_ = &std::cerr;
+    }
+
+    static void Log2File(std::string const& filename) {
+        stream_ = std::ofstream{filename};
+    }
+
+private:
+    using LogLevelNumType = std::underlying_type_t<detail::ELogLevel>;
+
+    inline static std::variant<std::ostream*, std::ofstream> stream_ = &std::cerr;
+
+    constexpr static detail::ELogLevel kLogLevel =
+#if defined(MSG_LOG_LEVEL)
+            MSG_LOG_LEVEL;
+#else
+            ELodetail::ELogLevel::kDebug;
 #endif
+};
 
+#undef MSG_LOG_LEVEL
+
+namespace detail {
 template <typename T>
 concept Writeable = requires(T const& val, std::ostream& os) { os << val; };
 
 template <ELogLevel Level>
 class LogWriter {
-private:
-    std::ostringstream oss_;
+public:
+    LogWriter() {
+        if constexpr (GlobalLogConfig::IsEnabledForLevel(Level)) {
+            oss_ << "[" << LogLevelToString(Level) << "] {PID " << getpid() << "} ";
+        }
+    }
 
+    ~LogWriter() {
+        if constexpr (GlobalLogConfig::IsEnabledForLevel(Level)) {
+            GlobalLogConfig::Stream() << oss_.str() << '\n';
+        }
+    }
+
+    template <Writeable T>
+    inline LogWriter& operator<<(T const& val) {
+        if constexpr (GlobalLogConfig::IsEnabledForLevel(Level)) {
+            oss_ << val;
+        }
+        return *this;
+    }
+
+private:
     static std::string LogLevelToString(ELogLevel level) {
         switch (level) {
             case ELogLevel::kDebug:
@@ -33,28 +102,10 @@ private:
         }
     }
 
-public:
-    LogWriter() {
-        if constexpr (static_cast<int>(Level) <= MSG_LOG_LEVEL) {
-            oss_ << "[" << LogLevelToString(Level) << "] {PID " << getpid() << "} ";
-        }
-    }
-
-    ~LogWriter() {
-        if constexpr (static_cast<int>(Level) <= MSG_LOG_LEVEL) {
-            std::cerr << oss_.str() << '\n';
-        }
-    }
-
-    template <Writeable T>
-    LogWriter& operator<<(T const& val) {
-        if constexpr (static_cast<int>(Level) <= MSG_LOG_LEVEL) {
-            oss_ << val;
-        }
-        return *this;
-    }
+    std::ostringstream oss_;
 };
+}  // namespace detail
 }  // namespace messenger::log
 
 #define LOG(LEVEL) \
-    ::messenger::log::LogWriter<::messenger::log::ELogLevel::k##LEVEL> {}
+    ::messenger::log::detail::LogWriter<LEVEL> {}

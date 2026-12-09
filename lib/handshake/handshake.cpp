@@ -33,7 +33,7 @@ constexpr static std::initializer_list<unsigned short> kSemaphoreInitialValues{
 }  // namespace
 
 std::unique_ptr<IpcResourcesOwner> DoMasterHandshake(pid_t pid) {
-    LOG(Debug) << "Master";
+    LOG(DEBUG) << "Master";
 
     SocketMaster socket_master{pid};
 
@@ -64,7 +64,7 @@ std::unique_ptr<IpcResourcesOwner> DoMasterHandshake(pid_t pid) {
 }
 
 std::unique_ptr<IpcResourcesView> DoSlaveHandshake(pid_t master_pid) {
-    LOG(Debug) << "Slave";
+    LOG(DEBUG) << "Slave";
 
     HandshakeConnection connection{SocketSlave(master_pid)};
 

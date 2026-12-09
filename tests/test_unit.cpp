@@ -24,7 +24,7 @@ struct ExceptionFromThread : public std::runtime_error {
 void Work(unsigned short thread_id, unsigned short steps_before_throw, bool exit_expected,
           std::stop_token token) {
     auto debug = [thread_id](std::string&& msg) {
-        LOG(Debug) << "[Thread " << thread_id << "] " << std::move(msg);
+        LOG(DEBUG) << "[Thread " << thread_id << "] " << std::move(msg);
     };
     for (unsigned i = 0; i < steps_before_throw; ++i) {
         if (token.stop_requested()) {
