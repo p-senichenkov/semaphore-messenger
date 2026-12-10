@@ -26,6 +26,8 @@ public:
     virtual void Handshake() = 0;
 
     virtual void Stop() = 0;
+
+    virtual IpcResourcesPublicIDs IpcResourcesIDs() const noexcept = 0;
 };
 
 class MessengerBase : public IMessenger {
@@ -51,9 +53,7 @@ public:
         message_io_ = std::make_unique<MessageIO>(HandshakeImpl(), semop_timeout_);
     }
 
-    // "Hide" from the interface
-    // TODO: Something better?
-    IpcResourcesPublicIDs IpcResourcesIDs() const noexcept {
+    IpcResourcesPublicIDs IpcResourcesIDs() const noexcept override {
         return message_io_->IpcResourcesIDs();
     }
 

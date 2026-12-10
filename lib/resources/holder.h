@@ -23,6 +23,7 @@ public:
     virtual ~IIpcResources() = default;
 
     virtual EControlArea& ControlArea() noexcept = 0;
+    virtual EControlArea const& ControlArea() const noexcept = 0;
 
     virtual UserTextMsg& OurMsgPlace() noexcept = 0;
     virtual UserTextMsg& TheirMsgPlace() noexcept = 0;
@@ -59,6 +60,10 @@ public:
         return GetMemoryLayout().control_area;
     }
 
+    EControlArea const& ControlArea() const noexcept final {
+        return GetMemoryLayout().control_area;
+    }
+
     UserTextMsg& OurMsgPlace() noexcept final {
         return GetMemoryLayout().msg_places[our_queue_idx_];
     }
@@ -85,6 +90,8 @@ public:
 
 protected:
     virtual MemoryLayout& GetMemoryLayout() noexcept = 0;
+    virtual MemoryLayout const& GetMemoryLayout() const noexcept = 0;
+
     virtual std::vector<system::Semaphore>& Semaphores() noexcept = 0;
 
 private:
@@ -114,6 +121,10 @@ public:
           semaphores_(semaphore_set_.Semaphores()) {}
 
     MemoryLayout& GetMemoryLayout() noexcept override {
+        return *memory_layout_;
+    }
+
+    MemoryLayout const& GetMemoryLayout() const noexcept override {
         return *memory_layout_;
     }
 
@@ -148,6 +159,10 @@ public:
           semaphores_(semaphore_set_.Semaphores()) {}
 
     MemoryLayout& GetMemoryLayout() noexcept override {
+        return *memory_layout_;
+    }
+
+    MemoryLayout const& GetMemoryLayout() const noexcept override {
         return *memory_layout_;
     }
 

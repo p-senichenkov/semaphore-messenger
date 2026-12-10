@@ -37,7 +37,6 @@ std::unique_ptr<IpcResourcesOwner> DoMasterHandshake(pid_t pid) {
 
     SocketMaster socket_master{pid};
 
-    // TODO: Timeout here?
     auto conn = socket_master.AwaitConnection();
     HandshakeConnection connection{std::move(conn)};
 

@@ -45,8 +45,6 @@ public:
 
     void SendControl(EControlArea control);
 
-    // For testing purposes only
-    // TODO: Something more encapsulated?
     IpcResourcesPublicIDs IpcResourcesIDs() const noexcept {
         return ipc_resources_->IpcResourcesIDs();
     }
@@ -55,8 +53,7 @@ private:
     std::string TryRead();
     void TryWrite(std::string&& message);
 
-    // TODO: Should be const, but I'm too lazy to write x2 getters in IPC resources
-    void CheckControlArea();
+    void CheckControlArea() const;
 
     std::chrono::milliseconds semop_timeout_;
 

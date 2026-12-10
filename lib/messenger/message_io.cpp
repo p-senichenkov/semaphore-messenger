@@ -81,7 +81,7 @@ void MessageIO::TryWrite(std::string&& message) {
     ipc_resources_->TheirReadSemaphore().Inc();
 }
 
-void MessageIO::CheckControlArea() {
+void MessageIO::CheckControlArea() const {
     if (util::IsFlagSet(ipc_resources_->ControlArea(), EControlArea::kShutdown)) {
         throw ControlExit{};
     }
