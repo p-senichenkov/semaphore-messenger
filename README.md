@@ -31,6 +31,10 @@ To list build options:
 cmake -LH
 ```
 
+Useful options:
+- `-DMSG_BUILD_CLI=Off` -- don't build CLI
+- `-DMSG_BUILD_TESTS=Off` -- don't build unit-tests
+
 ### Running tests
 
 To run unit-tests:
