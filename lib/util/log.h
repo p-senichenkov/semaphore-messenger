@@ -34,7 +34,7 @@ public:
     virtual void Consume(std::string&& msg) = 0;
 };
 
-class StreamConsumer : public ILogConsumer {
+class StreamConsumer final : public ILogConsumer {
 public:
     explicit StreamConsumer(std::ostream* stream) : stream_(stream) {}
 
@@ -46,7 +46,7 @@ private:
     std::ostream* stream_;
 };
 
-class FileConsumer : public ILogConsumer {
+class FileConsumer final : public ILogConsumer {
 public:
     explicit FileConsumer(std::string const& fname) : stream_(fname) {}
 
