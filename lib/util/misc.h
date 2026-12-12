@@ -15,10 +15,4 @@ void SleepFor(std::chrono::duration<Rep, Period> timeout, std::stop_token token)
 
     cv.wait_for(lock, token, timeout, [] { return false; });
 }
-
-template <typename... T>
-class Overloaded : public T... {
-public:
-    using T::operator()...;
-};
 }  // namespace messenger::util

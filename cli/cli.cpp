@@ -107,7 +107,7 @@ void RunCli(int argc, char const* const* argv) {
     }
 
     if (!options.GetLogFilename().empty()) {
-        messenger::log::GlobalLogConfig::Log2File(options.GetLogFilename());
+        messenger::log::Log2File(options.GetLogFilename());
     }
 
     std::unique_ptr<CliBase> cli;
