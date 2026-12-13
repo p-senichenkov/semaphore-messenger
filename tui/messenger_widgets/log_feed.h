@@ -22,8 +22,8 @@ public:
         messenger::log::Log2Stderr();
     }
 
-    void Draw(WINDOW& window, Rect area) const override {
-        feed_.Draw(window, std::move(area));
+    void Draw(Rect area) const override {
+        feed_.Draw(std::move(area));
     }
 
 private:

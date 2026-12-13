@@ -23,8 +23,8 @@ std::optional<std::wstring> InputBox::Handle(Key key) {
     return std::nullopt;
 }
 
-void InputBox::Draw(WINDOW& window, Rect area) const {
-    if (!detail::ClearArea(window, area)) {
+void InputBox::Draw(Rect area) const {
+    if (!detail::ClearArea(area)) {
         return;
     }
 
@@ -42,8 +42,8 @@ void InputBox::Draw(WINDOW& window, Rect area) const {
         ++first;
     }
     if (first < line_.size()) {
-        mvwaddwstr(&window, area.top, area.left, line_.c_str() + first);
+        mvaddwstr(area.top, area.left, line_.c_str() + first);
     }
-    wmove(&window, area.top, area.left + width);
+    move(area.top, area.left + width);
 }
 }  // namespace tui

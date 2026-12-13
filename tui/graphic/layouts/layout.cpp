@@ -1,9 +1,7 @@
 #include "tui/graphic/layouts/layout.h"
 
 namespace tui {
-void Layout::Draw(WINDOW& window) const {
-    int rows, columns;
-    getmaxyx(&window, rows, columns);
-    Draw(window, {0, 0, rows, columns});
+void Layout::Draw() const {
+    Draw({0, 0, LINES, COLS});
 }
 }  // namespace tui

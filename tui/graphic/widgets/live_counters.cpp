@@ -17,14 +17,14 @@ long& LiveCounters::At(std::wstring_view label) & {
     return counter->value;
 }
 
-void LiveCounters::Draw(WINDOW& window, Rect area) const {
-    if (!detail::ClearArea(window, area)) {
+void LiveCounters::Draw(Rect area) const {
+    if (!detail::ClearArea(area)) {
         return;
     }
     auto count = std::min(counters_.size(), static_cast<std::size_t>(area.rows));
     for (std::size_t index = 0; index < count; ++index) {
         auto const& [label, value] = counters_[index];
-        detail::DrawLine(window, area.top + static_cast<int>(index), area.left, area.columns,
+        detail::DrawLine(area.top + static_cast<int>(index), area.left, area.columns,
                          detail::Sanitize(label) + L": " + std::to_wstring(value));
     }
 }

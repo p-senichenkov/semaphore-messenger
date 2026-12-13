@@ -12,25 +12,23 @@
 namespace {
 class ReadTimeout {
 public:
-    explicit ReadTimeout(WINDOW& window, int timeout_ms) : window_(&window) {
-        prev_value_ = wgetdelay(window_);
-        wtimeout(window_, timeout_ms);
+    explicit ReadTimeout(int timeout_ms) : prev_value_{wgetdelay(stdscr)} {
+        timeout(timeout_ms);
     }
 
     ~ReadTimeout() {
-        wtimeout(window_, prev_value_);
+        timeout(prev_value_);
     }
 
 private:
-    WINDOW* const window_;
     int prev_value_;
 };
 }  // namespace
 
 namespace tui {
-void Refresh(WINDOW& screen) {
-    if (wrefresh(&screen) == ERR) {
-        throw tui::NcursesError{"wrefresh", "could not update the terminal display"};
+void Refresh() {
+    if (refresh() == ERR) {
+        throw tui::NcursesError{"refresh", "could not update the terminal display"};
     }
 }
 
@@ -50,7 +48,7 @@ Terminal::Terminal() {
     if (noecho() == ERR) {
         throw NcursesError{"noecho"};
     }
-    if (keypad(&Screen(), TRUE) == ERR) {
+    if (keypad(stdscr, TRUE) == ERR) {
         throw NcursesError{"keypad"};
     }
     if (!std::setlocale(LC_CTYPE, "")) {
@@ -63,25 +61,20 @@ void Terminal::CloseScreen::operator()(SCREEN* screen) const noexcept {
     delscreen(screen);
 }
 
-WINDOW& Terminal::Screen() const {
-    return *stdscr;
-}
-
 Key Terminal::ReadKey() const {
     auto maybe_key = TryReadKey(-1);
     if (!maybe_key) {
-        throw NcursesError{"wget_wch"};
+        throw NcursesError{"get_wch"};
     }
     return *maybe_key;
 }
 
 std::optional<Key> Terminal::TryReadKey(int timeout_ms) const {
-    ReadTimeout(Screen(), timeout_ms);
+    ReadTimeout read_timeout{timeout_ms};
 
     wint_t value{};
-    WINDOW& screen = Screen();
     errno = 0;
-    int result = wget_wch(&screen, &value);
+    int result = get_wch(&value);
     if (result == ERR) {
         return std::nullopt;
     }
@@ -100,12 +93,11 @@ void Terminal::Show(Layout& window, std::stop_token token) {
 
 void Terminal::Show(Layout& window, int read_key_timeout_ms, std::function<bool(Key const&)> on_key,
                     std::optional<std::stop_token> token) {
-    WINDOW& screen = Screen();
     int previous_cursor = curs_set(0);
     while (!token || !token->stop_requested()) {
-        werase(&screen);
-        window.Draw(screen);
-        tui::Refresh(screen);
+        erase();
+        window.Draw();
+        tui::Refresh();
 
         if (auto maybe_key = TryReadKey(read_key_timeout_ms)) {
             if (IsExitKey(*maybe_key)) {

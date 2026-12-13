@@ -6,6 +6,6 @@ namespace tui {
 class Layout : public Widget {
 public:
     using Widget::Draw;
-    void Draw(WINDOW& window) const;
+    void Draw() const;
 };
 }  // namespace tui

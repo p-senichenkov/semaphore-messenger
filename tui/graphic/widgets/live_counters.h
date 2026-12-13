@@ -17,7 +17,7 @@ public:
     explicit LiveCounters(std::vector<Counter> counters);
 
     long& At(std::wstring_view label) &;
-    void Draw(WINDOW& window, Rect area) const override;
+    void Draw(Rect area) const override;
 
 private:
     std::vector<Counter> counters_;

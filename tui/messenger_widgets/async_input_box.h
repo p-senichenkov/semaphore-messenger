@@ -25,8 +25,8 @@ public:
         return queue_.WaitPop(timeout);
     }
 
-    void Draw(WINDOW& window, Rect rect) const override {
-        input_.Draw(window, std::move(rect));
+    void Draw(Rect rect) const override {
+        input_.Draw(std::move(rect));
     }
 
 private:

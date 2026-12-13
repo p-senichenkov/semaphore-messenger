@@ -15,14 +15,14 @@ void Feed::Append(std::wstring&& line) {
     }
 }
 
-void Feed::Draw(WINDOW& window, Rect area) const {
-    if (!detail::ClearArea(window, area)) {
+void Feed::Draw(Rect area) const {
+    if (!detail::ClearArea(area)) {
         return;
     }
     auto count = std::min(lines_.size(), static_cast<std::size_t>(area.rows));
     int row = area.top;
     for (auto index = lines_.size() - count; index < lines_.size(); ++index) {
-        detail::DrawLine(window, row++, area.left, area.columns, lines_[index]);
+        detail::DrawLine(row++, area.left, area.columns, lines_[index]);
     }
 }
 }  // namespace tui

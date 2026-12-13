@@ -31,19 +31,19 @@ std::wstring_view TakeLine(std::wstring_view& text, int columns) {
     return line;
 }
 
-void DrawLine(WINDOW& window, int row, int column, int columns, std::wstring_view text) {
+void DrawLine(int row, int column, int columns, std::wstring_view text) {
     auto line = TakeLine(text, columns);
     if (!line.empty()) {
-        mvwaddnwstr(&window, row, column, line.data(), static_cast<int>(line.size()));
+        mvaddnwstr(row, column, line.data(), static_cast<int>(line.size()));
     }
 }
 
-bool ClearArea(WINDOW& window, Rect area) {
+bool ClearArea(Rect area) {
     if (area.rows <= 0 || area.columns <= 0) {
         return false;
     }
     for (int row = area.top; row < area.top + area.rows; ++row) {
-        mvwhline(&window, row, area.left, ' ', area.columns);
+        mvhline(row, area.left, ' ', area.columns);
     }
     return true;
 }

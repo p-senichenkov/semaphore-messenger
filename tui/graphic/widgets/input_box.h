@@ -10,7 +10,7 @@ namespace tui {
 class InputBox : public Widget {
 public:
     std::optional<std::wstring> Handle(Key key);
-    void Draw(WINDOW& window, Rect area) const override;
+    void Draw(Rect area) const override;
 
 private:
     std::wstring line_;

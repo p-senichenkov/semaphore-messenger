@@ -20,7 +20,7 @@ struct Interrupted : public messenger::GracefulShutdown {
     Interrupted() : messenger::GracefulShutdown("Interrupted") {}
 };
 
-void Refresh(WINDOW& screen);
+void Refresh();
 // Is Ctrl+D or Ctrl+C
 bool IsExitKey(tui::Key key);
 
@@ -30,7 +30,6 @@ public:
     Terminal(Terminal const&) = delete;
     Terminal& operator=(Terminal const&) = delete;
 
-    WINDOW& Screen() const;
     Key ReadKey() const;
     std::optional<Key> TryReadKey(int timeout_ms = 0) const;
 

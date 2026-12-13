@@ -9,7 +9,7 @@ public:
     Vertical(Panel top, Panel bottom);
 
     using Layout::Draw;
-    void Draw(WINDOW& window, Rect area) const override;
+    void Draw(Rect area) const override;
 
 private:
     Panel top_;
@@ -21,7 +21,7 @@ public:
     Horizontal(Panel left, Panel right);
 
     using Layout::Draw;
-    void Draw(WINDOW& window, Rect area) const override;
+    void Draw(Rect area) const override;
 
 private:
     Panel left_;

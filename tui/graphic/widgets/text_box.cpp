@@ -32,14 +32,14 @@ int TextBox::Height(int columns, int max_rows) const {
     return static_cast<int>(lines_.size());
 }
 
-void TextBox::Draw(WINDOW& window, Rect area) const {
-    if (!detail::ClearArea(window, area)) {
+void TextBox::Draw(Rect area) const {
+    if (!detail::ClearArea(area)) {
         return;
     }
 
     int row = area.top;
     for (auto line : lines_) {
-        detail::DrawLine(window, row, area.left, area.columns, line);
+        detail::DrawLine(row, area.left, area.columns, line);
         ++row;
     }
 }

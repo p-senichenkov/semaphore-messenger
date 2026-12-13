@@ -3,7 +3,7 @@
 #include <algorithm>
 
 namespace tui {
-void Centered::Draw(WINDOW& window, Rect area) const {
+void Centered::Draw(Rect area) const {
     if (area.rows <= 0 || area.columns <= 0) {
         return;
     }
@@ -15,8 +15,8 @@ void Centered::Draw(WINDOW& window, Rect area) const {
     }
     int rows = std::min(area.rows, widget.Height(columns, area.rows));
     if (rows > 0) {
-        widget.Draw(window, {area.top + (area.rows - rows) / 2,
-                             area.left + (area.columns - columns) / 2, rows, columns});
+        widget.Draw({area.top + (area.rows - rows) / 2, area.left + (area.columns - columns) / 2,
+                     rows, columns});
     }
 }
 }  // namespace tui

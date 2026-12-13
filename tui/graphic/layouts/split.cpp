@@ -27,9 +27,9 @@ std::optional<int> FirstExtent(Panel const& first, Panel const& second, int avai
     return available / 2;
 }
 
-void DrawPanel(WINDOW& window, Panel const& panel, Rect area) {
+void DrawPanel(Panel const& panel, Rect area) {
     if (area.rows > 0 && area.columns > 0) {
-        panel.Content().Draw(window, area);
+        panel.Content().Draw(area);
     }
 }
 }  // namespace
@@ -38,10 +38,10 @@ Vertical::Vertical(Panel top, Panel bottom) : top_{top}, bottom_{bottom} {
     CheckPanels(top_, bottom_);
 }
 
-void Vertical::Draw(WINDOW& window, Rect area) const {
+void Vertical::Draw(Rect area) const {
     if (auto rows = FirstExtent(top_, bottom_, area.rows)) {
-        DrawPanel(window, top_, {area.top, area.left, *rows, area.columns});
-        DrawPanel(window, bottom_, {area.top + *rows, area.left, area.rows - *rows, area.columns});
+        DrawPanel(top_, {area.top, area.left, *rows, area.columns});
+        DrawPanel(bottom_, {area.top + *rows, area.left, area.rows - *rows, area.columns});
     }
 }
 
@@ -49,11 +49,10 @@ Horizontal::Horizontal(Panel left, Panel right) : left_{left}, right_{right} {
     CheckPanels(left_, right_);
 }
 
-void Horizontal::Draw(WINDOW& window, Rect area) const {
+void Horizontal::Draw(Rect area) const {
     if (auto columns = FirstExtent(left_, right_, area.columns)) {
-        DrawPanel(window, left_, {area.top, area.left, area.rows, *columns});
-        DrawPanel(window, right_,
-                  {area.top, area.left + *columns, area.rows, area.columns - *columns});
+        DrawPanel(left_, {area.top, area.left, area.rows, *columns});
+        DrawPanel(right_, {area.top, area.left + *columns, area.rows, area.columns - *columns});
     }
 }
 }  // namespace tui

@@ -12,7 +12,7 @@ public:
     explicit Feed(std::size_t capacity);
 
     void Append(std::wstring&& line);
-    void Draw(WINDOW& window, Rect area) const override;
+    void Draw(Rect area) const override;
 
 private:
     std::size_t capacity_;

@@ -9,26 +9,26 @@
 namespace tui {
 namespace {
 /// @returns false if the area is smaller than three rows or three columns.
-bool DrawBorder(WINDOW& window, Rect area, std::wstring_view title) {
+bool DrawBorder(Rect area, std::wstring_view title) {
     auto [top, left, rows, columns] = area;
     if (rows < 3 || columns < 3) {
         return false;
     }
     int bottom = top + rows - 1;
     int right = left + columns - 1;
-    mvwhline(&window, top, left + 1, ACS_HLINE, columns - 2);
-    mvwhline(&window, bottom, left + 1, ACS_HLINE, columns - 2);
-    mvwhline(&window, top, left, ACS_ULCORNER, 1);
-    mvwhline(&window, top, right, ACS_URCORNER, 1);
-    mvwhline(&window, bottom, left, ACS_LLCORNER, 1);
-    mvwhline(&window, bottom, right, ACS_LRCORNER, 1);
-    mvwvline(&window, top + 1, left, ACS_VLINE, rows - 2);
-    mvwvline(&window, top + 1, right, ACS_VLINE, rows - 2);
+    mvhline(top, left + 1, ACS_HLINE, columns - 2);
+    mvhline(bottom, left + 1, ACS_HLINE, columns - 2);
+    mvhline(top, left, ACS_ULCORNER, 1);
+    mvhline(top, right, ACS_URCORNER, 1);
+    mvhline(bottom, left, ACS_LLCORNER, 1);
+    mvhline(bottom, right, ACS_LRCORNER, 1);
+    mvvline(top + 1, left, ACS_VLINE, rows - 2);
+    mvvline(top + 1, right, ACS_VLINE, rows - 2);
     if (!title.empty()) {
         std::wstring heading = L" ";
         heading.append(title);
         heading += L' ';
-        detail::DrawLine(window, top, left + 1, columns - 2, heading);
+        detail::DrawLine(top, left + 1, columns - 2, heading);
     }
     return true;
 }
@@ -59,9 +59,9 @@ int Border::Height(int columns, int max_rows) const {
     return height > 0 ? height + 2 : 0;
 }
 
-void Border::Draw(WINDOW& window, Rect area) const {
-    if (DrawBorder(window, area, title_)) {
-        widget_.Draw(window, {area.top + 1, area.left + 1, area.rows - 2, area.columns - 2});
+void Border::Draw(Rect area) const {
+    if (DrawBorder(area, title_)) {
+        widget_.Draw({area.top + 1, area.left + 1, area.rows - 2, area.columns - 2});
     }
 }
 }  // namespace tui
