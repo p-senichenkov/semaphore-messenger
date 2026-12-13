@@ -2,8 +2,7 @@
 
 namespace tui {
 void Layout::Draw(WINDOW& window) const {
-    int rows;
-    int columns;
+    int rows, columns;
     getmaxyx(&window, rows, columns);
     Draw(window, {0, 0, rows, columns});
 }

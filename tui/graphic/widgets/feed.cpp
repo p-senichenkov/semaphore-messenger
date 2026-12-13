@@ -8,7 +8,7 @@
 namespace tui {
 Feed::Feed(std::size_t capacity) : capacity_{capacity} {}
 
-void Feed::Append(std::wstring line) {
+void Feed::Append(std::wstring&& line) {
     lines_.push_back(detail::Sanitize(std::move(line)));
     if (lines_.size() > capacity_) {
         lines_.pop_front();

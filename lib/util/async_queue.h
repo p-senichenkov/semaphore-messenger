@@ -1,19 +1,35 @@
 #pragma once
 
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <mutex>
+#include <optional>
 #include <queue>
+#include <type_traits>
 #include <utility>
 
 namespace messenger::util {
 template <typename Val>
+    requires std::is_nothrow_move_constructible_v<Val>
 class AsyncQueue {
 public:
     Val WaitPop() {
         std::unique_lock lk{mutex_};
         not_empty_cv_.wait(lk, [this]() { return !queue_.empty(); });
-        Val val = queue_.front();
+        Val val = std::move(queue_.front());
+        queue_.pop();
+        return val;
+    }
+
+    template <typename Rep, typename Period>
+    std::optional<Val> WaitPop(std::chrono::duration<Rep, Period> timeout) {
+        std::unique_lock lk{mutex_};
+        not_empty_cv_.wait_for(lk, timeout, [this]() { return !queue_.empty(); });
+        if (queue_.empty()) {
+            return std::nullopt;
+        }
+        Val val = std::move(queue_.front());
         queue_.pop();
         return val;
     }

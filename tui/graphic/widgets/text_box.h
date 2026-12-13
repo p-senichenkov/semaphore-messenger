@@ -1,7 +1,6 @@
 #pragma once
 
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include "tui/graphic/widgets/widget.h"
@@ -15,8 +14,6 @@ public:
     int Height(int columns, int max_rows) const override;
 
 private:
-    std::vector<std::wstring_view> Wrap(int columns, int max_rows) const;
-
     std::vector<std::wstring> lines_;
 };
 }  // namespace tui

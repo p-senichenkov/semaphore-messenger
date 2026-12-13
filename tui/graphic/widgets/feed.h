@@ -11,8 +11,7 @@ class Feed : public Widget {
 public:
     explicit Feed(std::size_t capacity);
 
-    void Append(std::wstring line);
-    // Draws the newest entries that fit in the given area.
+    void Append(std::wstring&& line);
     void Draw(WINDOW& window, Rect area) const override;
 
 private:
