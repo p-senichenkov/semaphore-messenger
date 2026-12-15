@@ -4,16 +4,10 @@
 #include <string_view>
 #include <utility>
 
-#include "tui/graphic/widgets/drawing.h"
-
 namespace tui {
 namespace {
-/// @returns false if the area is smaller than three rows or three columns.
-bool DrawBorder(Rect area, std::wstring_view title) {
+void DrawBorder(Rect area, std::wstring_view title) {
     auto [top, left, rows, columns] = area;
-    if (rows < 3 || columns < 3) {
-        return false;
-    }
     int bottom = top + rows - 1;
     int right = left + columns - 1;
     mvhline(top, left + 1, ACS_HLINE, columns - 2);
@@ -28,14 +22,13 @@ bool DrawBorder(Rect area, std::wstring_view title) {
         std::wstring heading = L" ";
         heading.append(title);
         heading += L' ';
-        detail::DrawLine(top, left + 1, columns - 2, heading);
+        drawing::DrawLine(top, left + 1, columns - 2, heading);
     }
-    return true;
 }
 }  // namespace
 
 Border::Border(Widget& widget, std::wstring title)
-    : widget_{widget}, title_{detail::Sanitize(std::move(title))} {}
+    : widget_{widget}, title_{drawing::Sanitize(std::move(title))} {}
 
 int Border::Width(int max_columns) const {
     if (max_columns < 3) {
@@ -60,8 +53,10 @@ int Border::Height(int columns, int max_rows) const {
 }
 
 void Border::Draw(Rect area) const {
-    if (DrawBorder(area, title_)) {
-        widget_.Draw({area.top + 1, area.left + 1, area.rows - 2, area.columns - 2});
+    if (area.rows <= 2 || area.columns <= 2) {
+        return;
     }
+    DrawBorder(area, title_);
+    widget_.Draw({area.top + 1, area.left + 1, area.rows - 2, area.columns - 2});
 }
 }  // namespace tui

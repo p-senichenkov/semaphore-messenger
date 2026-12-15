@@ -10,7 +10,7 @@
 #include "lib/messages/user_text.h"
 #include "lib/messenger/messenger.h"
 #include "lib/util/log.h"
-#include "tui/messenger_widgets/log_feed.h"
+#include "tui/util/string.h"
 
 using namespace tui;
 using namespace std::chrono_literals;
@@ -26,13 +26,14 @@ MessengerHolder::MessengerHolder(std::unique_ptr<messenger::IMessenger>&& messen
     : messenger_(std::move(messenger)),
       message_feed_(kMessageFeedCapacity),
       threads_({[this](std::stop_token token) { ReceiveMessages(token); },
-                [this](std::stop_token token) { ReceiveMessages(token); }}) {}
+                [this](std::stop_token token) { SendMessages(token); }}) {}
 
 void MessengerHolder::ReceiveMessages(std::stop_token token) {
     while (!token.stop_requested()) {
-        auto msg = util::Widen(messenger_->WaitRead(token));
+        auto msg = messenger_->WaitRead(token);
+        LOG(DEBUG) << "Got message: " << msg;
         // We don't need a queue, since Feed doesn't block on Append
-        message_feed_.Append(std::wstring{kTheirMessagePrefix} + std::move(msg));
+        message_feed_.Append(std::wstring{kTheirMessagePrefix} + util::Widen(msg));
     }
 }
 
@@ -46,7 +47,9 @@ void MessengerHolder::SendMessages(std::stop_token token) {
                 continue;
             }
             message_feed_.Append(std::wstring{kOurMessagePrefix} + *msg);
-            messenger_->Write(util::Narrow(*msg), token);
+            auto narrow_msg = util::Narrow(*msg);
+            LOG(DEBUG) << "Sending message: " << narrow_msg;
+            messenger_->Write(std::move(narrow_msg), token);
         }
     }
 }

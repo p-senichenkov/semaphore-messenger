@@ -11,10 +11,8 @@ add_library(
   layouts/panel.cpp
   layouts/split.cpp
   widgets/border.cpp
-  widgets/drawing.cpp
   widgets/feed.cpp
   widgets/input_box.cpp
-  widgets/live_counters.cpp
   widgets/text_box.cpp
   widgets/widget.cpp)
 target_include_directories(${NAME} PUBLIC ${CURSES_INCLUDE_DIRS})

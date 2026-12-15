@@ -3,8 +3,8 @@
 #include <stdexcept>
 #include <utility>
 
-#include "lib/handshake/socket_utils.h"
 #include "lib/messages/handshake.h"
+#include "lib/system/abstract_socket.h"
 
 namespace messenger::handshake {
 class HandshakeConnection {
@@ -20,30 +20,30 @@ public:
                                  ControlMsgKindToString(actual)) {}
     };
 
-    HandshakeConnection(Connection&& connection) : connection_(std::move(connection)) {}
+    HandshakeConnection(system::AbstractSocket&& socket) : socket_(std::move(socket)) {}
 
     void SendRequestConnection() {
         ControlMsg msg = KindOnly(EControlMsgKind::kReq);
-        connection_.Send(msg);
+        socket_.Send(msg);
     }
 
     void SendIpcIDs(IpcIDs const& ids) {
         ControlMsg msg{.kind = EControlMsgKind::kIpcIDs, .payload = {.ipc_ids = ids}};
-        connection_.Send(msg);
+        socket_.Send(msg);
     }
 
     void SendAcceptConnection() {
         ControlMsg msg = KindOnly(EControlMsgKind::kAck);
-        connection_.Send(msg);
+        socket_.Send(msg);
     }
 
     void SendResetConnection() {
         ControlMsg msg = KindOnly(EControlMsgKind::kRst);
-        connection_.Send(msg);
+        socket_.Send(msg);
     }
 
     ControlMsg Recieve(EControlMsgKind expected_kind) {
-        ControlMsg msg = connection_.Receive();
+        ControlMsg msg = socket_.Receive<ControlMsg>();
         if (msg.kind == expected_kind) {
             return msg;
         }
@@ -54,6 +54,6 @@ public:
     }
 
 private:
-    Connection connection_;
+    system::AbstractSocket socket_;
 };
 }  // namespace messenger::handshake

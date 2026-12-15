@@ -1,12 +1,13 @@
 #pragma once
 
+#include <future>
 #include <memory>
 #include <stop_token>
 
 #include "lib/messenger/messenger.h"
 #include "lib/util/async_threads.h"
 #include "tui/graphic/widgets/feed.h"
-#include "tui/messenger_widgets/async_input_box.h"
+#include "tui/graphic/widgets/input_box.h"
 
 namespace tui {
 class MessengerHolder {
@@ -17,8 +18,12 @@ public:
         return message_feed_;
     }
 
-    AsyncInputBox& InputBox() noexcept {
+    InputBox& GetInputBox() noexcept {
         return input_;
+    }
+
+    std::future<void> GetFuture() {
+        return threads_.GetFuture();
     }
 
 private:
@@ -28,7 +33,7 @@ private:
     std::unique_ptr<messenger::IMessenger> messenger_;
 
     Feed message_feed_;
-    AsyncInputBox input_;
+    InputBox input_;
 
     messenger::util::AsyncThreads threads_;
 };

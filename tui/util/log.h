@@ -1,7 +1,6 @@
 #pragma once
 
 #include <functional>
-#include <memory>
 #include <string>
 #include <utility>
 
@@ -24,9 +23,4 @@ public:
 private:
     Callback callback_;
 };
-
-inline void Log2Callback(CallbackLogConsumer::Callback&& callback) {
-    messenger::log::GlobalLogConfig::SetConsumer(
-            std::make_unique<CallbackLogConsumer>(std::move(callback)));
-}
 }  // namespace tui

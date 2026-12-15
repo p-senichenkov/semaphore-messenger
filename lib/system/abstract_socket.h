@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <stop_token>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -34,7 +35,7 @@ public:
         return fd_;
     }
 
-    AbstractSocket Accept(std::string_view name) const;
+    AbstractSocket Accept(std::string_view name, std::stop_token token) const;
 
     template <typename T>
     void Send(T const& value) const {

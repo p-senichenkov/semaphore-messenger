@@ -1,15 +1,19 @@
 #include "lib/handshake/handshake.h"
 
+#include <ctime>
 #include <exception>
+#include <format>
 #include <memory>
+#include <stop_token>
+#include <string>
 #include <unistd.h>
 #include <utility>
 
 #include "lib/handshake/handshake_connection.h"
-#include "lib/handshake/socket_utils.h"
 #include "lib/messages/handshake.h"
 #include "lib/resources/holder.h"
 #include "lib/resources/memory_layout.h"
+#include "lib/system/abstract_socket.h"
 #include "lib/util/log.h"
 
 namespace messenger::handshake {
@@ -30,15 +34,17 @@ constexpr static std::initializer_list<unsigned short> kSemaphoreInitialValues{
         /* Slave read = */ 0,
         /* Slave write = */ 1,
 };
+
+std::string MakeSocketName(pid_t pid) {
+    return std::format("semaphore-messenger-{}", pid);
+}
 }  // namespace
 
-std::unique_ptr<IpcResourcesOwner> DoMasterHandshake(pid_t pid) {
+std::unique_ptr<IpcResourcesOwner> DoMasterHandshake(pid_t pid, std::stop_token token) {
     LOG(DEBUG) << "Master";
 
-    SocketMaster socket_master{pid};
-
-    auto conn = socket_master.AwaitConnection();
-    HandshakeConnection connection{std::move(conn)};
+    auto master_socket = system::Listen(MakeSocketName(pid));
+    HandshakeConnection connection{master_socket.Accept(MakeSocketName(pid), std::move(token))};
 
     try {
         connection.Recieve(EControlMsgKind::kReq);
@@ -65,7 +71,7 @@ std::unique_ptr<IpcResourcesOwner> DoMasterHandshake(pid_t pid) {
 std::unique_ptr<IpcResourcesView> DoSlaveHandshake(pid_t master_pid) {
     LOG(DEBUG) << "Slave";
 
-    HandshakeConnection connection{SocketSlave(master_pid)};
+    HandshakeConnection connection{system::Connect(MakeSocketName(master_pid))};
 
     try {
         connection.SendRequestConnection();

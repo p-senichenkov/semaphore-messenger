@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <memory>
+#include <stdexcept>
 #include <stop_token>
 #include <string>
 #include <unistd.h>
@@ -23,7 +24,7 @@ public:
     virtual std::string WaitRead(std::stop_token) = 0;
 
     // I don't want to manage statuses, so just provide a separate function
-    virtual void Handshake() = 0;
+    virtual void Handshake(std::stop_token token = {}) = 0;
 
     virtual void Stop() = 0;
 
@@ -49,8 +50,12 @@ public:
         return message_io_->Read(std::move(token));
     }
 
-    void Handshake() final {
-        message_io_ = std::make_unique<MessageIO>(HandshakeImpl(), semop_timeout_);
+    void Handshake(std::stop_token token = {}) final {
+        auto resources = HandshakeImpl(std::move(token));
+        if (!resources) {
+            throw std::runtime_error{"Handshake interrupted"};
+        }
+        message_io_ = std::make_unique<MessageIO>(std::move(resources), semop_timeout_);
     }
 
     IpcResourcesPublicIDs IpcResourcesIDs() const noexcept override {
@@ -69,7 +74,7 @@ public:
     }
 
 protected:
-    virtual std::unique_ptr<IIpcResources> HandshakeImpl() const = 0;
+    virtual std::unique_ptr<IIpcResources> HandshakeImpl(std::stop_token) const = 0;
 
 private:
     std::chrono::milliseconds semop_timeout_;
@@ -82,8 +87,8 @@ public:
     MasterMessenger(pid_t pid, std::chrono::milliseconds semop_timeout)
         : MessengerBase(std::move(semop_timeout)), pid_(pid) {}
 
-    std::unique_ptr<IIpcResources> HandshakeImpl() const override {
-        return handshake::DoMasterHandshake(pid_);
+    std::unique_ptr<IIpcResources> HandshakeImpl(std::stop_token token) const override {
+        return handshake::DoMasterHandshake(pid_, std::move(token));
     }
 
 private:
@@ -95,7 +100,7 @@ public:
     SlaveMessenger(pid_t master_pid, std::chrono::milliseconds semop_timeout)
         : MessengerBase(std::move(semop_timeout)), master_pid_(master_pid) {}
 
-    std::unique_ptr<IIpcResources> HandshakeImpl() const override {
+    std::unique_ptr<IIpcResources> HandshakeImpl(std::stop_token token) const override {
         return handshake::DoSlaveHandshake(master_pid_);
     }
 

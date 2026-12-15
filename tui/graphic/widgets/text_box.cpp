@@ -1,14 +1,13 @@
 #include "tui/graphic/widgets/text_box.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <utility>
 
-#include "tui/graphic/widgets/drawing.h"
-
 namespace tui {
-TextBox::TextBox(std::vector<std::wstring> lines) : lines_{std::move(lines)} {
+TextBox::TextBox(std::initializer_list<std::wstring> lines) : lines_{std::move(lines)} {
     for (auto& line : lines_) {
-        line = detail::Sanitize(std::move(line));
+        line = drawing::Sanitize(std::move(line));
     }
 }
 
@@ -33,13 +32,14 @@ int TextBox::Height(int columns, int max_rows) const {
 }
 
 void TextBox::Draw(Rect area) const {
-    if (!detail::ClearArea(area)) {
+    if (area.IsEmpty()) {
         return;
     }
+    drawing::ClearArea(area);
 
     int row = area.top;
     for (auto line : lines_) {
-        detail::DrawLine(row, area.left, area.columns, line);
+        drawing::DrawLine(row, area.left, area.columns, line);
         ++row;
     }
 }

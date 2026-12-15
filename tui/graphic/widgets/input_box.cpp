@@ -2,16 +2,15 @@
 
 #include <utility>
 
-#include "tui/graphic/widgets/drawing.h"
-
 namespace tui {
-std::optional<std::wstring> InputBox::Handle(Key key) {
+void InputBox::Handle(Key key) {
     bool enter = key.special ? key.value == KEY_ENTER : key.value == L'\r' || key.value == L'\n';
     bool backspace =
             key.special ? key.value == KEY_BACKSPACE : key.value == L'\b' || key.value == 127;
     if (enter) {
         if (!line_.empty()) {
-            return std::exchange(line_, {});
+            queue_.Push(std::exchange(line_, {}));
+            return;
         }
     } else if (backspace) {
         if (!line_.empty()) {
@@ -20,13 +19,13 @@ std::optional<std::wstring> InputBox::Handle(Key key) {
     } else if (!key.special && wcwidth(static_cast<wchar_t>(key.value)) >= 0 && key.value != 0) {
         line_ += static_cast<wchar_t>(key.value);
     }
-    return std::nullopt;
 }
 
 void InputBox::Draw(Rect area) const {
-    if (!detail::ClearArea(area)) {
+    if (area.IsEmpty()) {
         return;
     }
+    drawing::ClearArea(area);
 
     int width = 0;
     auto first = line_.size();

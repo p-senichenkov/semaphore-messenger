@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "tui/graphic/ncurses.h"
 
 namespace tui {
@@ -8,7 +10,18 @@ struct Rect {
     int left;
     int rows;
     int columns;
+
+    bool IsEmpty() const noexcept {
+        return rows <= 0 || columns <= 0;
+    }
 };
+
+namespace drawing {
+std::wstring Sanitize(std::wstring text);
+void DrawLine(int row, int column, int columns, std::wstring_view text);
+
+void ClearArea(Rect area);
+}  // namespace drawing
 
 class Widget {
 public:

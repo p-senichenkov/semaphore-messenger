@@ -1,7 +1,11 @@
 #include "lib/system/abstract_socket.h"
 
+#include <cerrno>
 #include <cstddef>
+#include <fcntl.h>
+#include <stop_token>
 #include <string_view>
+#include <thread>
 #include <unistd.h>
 
 #include <sys/socket.h>
@@ -13,7 +17,7 @@
 namespace messenger::system {
 namespace {
 AbstractSocket MakeSocket() {
-    int const fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+    int const fd = socket(AF_UNIX, SOCK_SEQPACKET, 0);
 
     if (fd == -1) {
         throw SystemError{"socket"};
@@ -37,16 +41,36 @@ std::pair<sockaddr_un, socklen_t> GetAddress(std::string_view name) {
 }
 }  // namespace
 
-AbstractSocket AbstractSocket::Accept(std::string_view name) const {
-    ENSURE(fd_ != -1);
-    int fd;
-    do {
-        fd = accept4(fd_, nullptr, nullptr, SOCK_CLOEXEC);
-    } while (fd == -1 && errno == EINTR);
+AbstractSocket AbstractSocket::Accept(std::string_view name, std::stop_token token) const {
+    using namespace std::chrono_literals;
+    constexpr static auto kAcceptPollRate = 100ms;
 
-    if (fd == -1) {
-        throw SystemError{"accept4"};
+    ENSURE(fd_ != -1);
+
+    int flags = fcntl(fd_, F_GETFL);
+    fcntl(fd_, F_SETFL, flags | O_NONBLOCK);
+
+    int fd = -1;
+    while (!token.stop_requested()) {
+        fd = accept(fd_, nullptr, nullptr);
+        if (fd >= 0) {
+            break;
+        }
+        int err = errno;
+        if (err == EINTR) {
+            continue;
+        }
+        if (err == EAGAIN || err == EWOULDBLOCK) {
+            std::this_thread::sleep_for(kAcceptPollRate);
+            continue;
+        }
+        throw SystemError{"accept"};
     }
+    if (fd < 0) {
+        ENSURE(token.stop_requested());
+        throw std::runtime_error{"Accept interrupted"};
+    }
+
     return AbstractSocket{fd};
 }
 

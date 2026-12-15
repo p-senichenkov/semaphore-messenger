@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <future>
 #include <memory>
 #include <optional>
 #include <stop_token>
@@ -20,9 +21,10 @@ struct Interrupted : public messenger::GracefulShutdown {
     Interrupted() : messenger::GracefulShutdown("Interrupted") {}
 };
 
-void Refresh();
-// Is Ctrl+D or Ctrl+C
-bool IsExitKey(tui::Key key);
+struct NcursesError : public std::runtime_error {
+    explicit NcursesError(std::string_view function)
+        : std::runtime_error(std::format("ncurses {}()", function)) {}
+};
 
 class Terminal {
 public:
@@ -30,22 +32,17 @@ public:
     Terminal(Terminal const&) = delete;
     Terminal& operator=(Terminal const&) = delete;
 
-    Key ReadKey() const;
-    std::optional<Key> TryReadKey(int timeout_ms = 0) const;
-
-    // on_key should return true to continue, false to abort; on_key may throw Interrupted
-    void Show(Layout& window, std::function<bool(Key const&)> on_key);
-    // Shows window until stop is requested. Periodically checks exit keys
-    void Show(Layout& window, std::stop_token token);
+    // Shows window, calls on_key on each input key, and checks future for exceptions (calls get())
+    // Stops when stop is requested
+    // Throws Interrupted() on Ctrl+C and Ctrl+D
+    void Show(Layout& window, std::function<void(Key const&)> on_key = nullptr,
+              std::optional<std::stop_token> token = std::nullopt,
+              std::optional<std::future<void>> future = std::nullopt);
 
 private:
     struct CloseScreen {
         void operator()(SCREEN* screen) const noexcept;
     };
-
-    void Show(Layout& window, int read_key_timeout_ms,
-              std::function<bool(Key const&)> on_key = nullptr,
-              std::optional<std::stop_token> token = std::nullopt);
 
     std::unique_ptr<SCREEN, CloseScreen> session_;
 };

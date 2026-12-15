@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "lib/util/ensure.h"
-#include "lib/util/log.h"
 
 using namespace messenger::util;
 
@@ -39,7 +38,6 @@ void AsyncThreads::Stop() noexcept {
     checking_thread_.request_stop();
 
     if (!promise_is_set_.test_and_set()) {
-        LOG(DEBUG) << "Async threads finished without exceptions";
         promise_.set_value();
     }
     stopped_.test_and_set();
@@ -54,7 +52,6 @@ std::exception_ptr AsyncThreads::CheckThreads() {
             try {
                 future.get();
             } catch (std::exception const& exc) {
-                LOG(DEBUG) << "Exception in thread: " << exc.what();
                 return std::current_exception();
             }
         }

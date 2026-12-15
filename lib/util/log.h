@@ -4,7 +4,9 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <ostream>
+#include <shared_mutex>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -62,6 +64,7 @@ private:
 class GlobalLogConfig {
 public:
     static detail::ILogConsumer& Consumer() {
+        std::shared_lock lock{mutex_};
         ENSURE_MSG(consumer_, "Logging not initialized");
         return *consumer_;
     }
@@ -71,7 +74,16 @@ public:
     }
 
     static void SetConsumer(std::unique_ptr<detail::ILogConsumer>&& consumer) {
+        std::unique_lock lock{mutex_};
         consumer_ = std::move(consumer);
+    }
+
+    [[nodiscard]] static std::unique_ptr<detail::ILogConsumer> ExchangeConsumer(
+            std::unique_ptr<detail::ILogConsumer>&& new_consumer) {
+        std::unique_lock lock{mutex_};
+        auto res = std::move(consumer_);
+        consumer_ = std::move(new_consumer);
+        return res;
     }
 
 private:
@@ -79,12 +91,13 @@ private:
 
     inline static std::unique_ptr<detail::ILogConsumer> consumer_ =
             std::make_unique<detail::StreamConsumer>(&std::cerr);
+    inline static std::shared_mutex mutex_;
 
     constexpr static detail::ELogLevel kLogLevel =
 #if defined(MSG_LOG_LEVEL)
             MSG_LOG_LEVEL;
 #else
-            ELodetail::ELogLevel::kDebug;
+            detail::ELogLevel::kDebug;
 #endif
 };
 

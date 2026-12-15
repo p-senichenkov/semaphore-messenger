@@ -11,7 +11,6 @@
 #include "lib/messages/user_text.h"
 #include "lib/system/system_error.h"
 #include "lib/util/bit_flags.h"
-#include "lib/util/log.h"
 
 using namespace messenger;
 
@@ -30,7 +29,6 @@ void MessageIO::Write(std::string&& message, std::stop_token token) {
             throw IpcResourceDeleted(exc.what());
         }
     }
-    LOG(DEBUG) << "Interrupted by stop_token in Write";
 }
 
 std::string MessageIO::Read(std::stop_token token) {
@@ -42,7 +40,6 @@ std::string MessageIO::Read(std::stop_token token) {
             throw IpcResourceDeleted(exc.what());
         }
     }
-    LOG(DEBUG) << "Interruped by stop_token in Read";
     return "";
 }
 

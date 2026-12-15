@@ -1,3 +1,5 @@
+#pragma once
+
 #include <clocale>
 #include <cstddef>
 #include <cstdlib>
@@ -44,11 +46,11 @@ private:
 };
 }  // namespace detail
 
-std::wstring Widen(std::string const& str) {
+inline std::wstring Widen(std::string const& str) {
     return detail::StringConverter::Instance().Widen(str);
 }
 
-std::string Narrow(std::wstring const& wstr) {
+inline std::string Narrow(std::wstring const& wstr) {
     return detail::StringConverter::Instance().Narrow(wstr);
 }
 }  // namespace tui::util
