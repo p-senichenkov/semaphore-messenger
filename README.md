@@ -8,6 +8,18 @@
 
 ## Building
 
+### Install dependencies
+
+If you are building CLI (*it's enabled by default*), install Boost::options. You have two options:
+- Install Boost::program_options **development headers** with your favourite package manager (apt calls it `boost-program-options-devel`).
+- Build Boost from source following the [official guide](https://www.boost.org/doc/user-guide/getting-started.html#from-source). Make sure to point `BOOST_ROOT` environemnt variable to your installation in this case.
+
+If you are building TUI (*it's enabled by default*), make sure that `ncurses` **development headers** are installed.
+Apt calls it `libncurses-dev`.
+If CMake complains about ncurses during the build, you can also try `libncursesw5-dev`.
+
+### Build
+
 Build using CMake and your favourite generator. For `make`:
 ```shell
 cmake -B build . && cmake --build build
