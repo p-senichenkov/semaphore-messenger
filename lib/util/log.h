@@ -77,12 +77,19 @@ public:
         consumer_ = std::move(consumer);
     }
 
-    [[nodiscard]] static std::unique_ptr<detail::ILogConsumer> ExchangeConsumer(
-            std::unique_ptr<detail::ILogConsumer>&& new_consumer) {
+    template <typename Wrapper, typename... Args>
+    static void WrapConsumer(Args&&... args) {
         std::unique_lock lock{mutex_};
-        auto res = std::move(consumer_);
-        consumer_ = std::move(new_consumer);
-        return res;
+        ENSURE_MSG(consumer_, "Logging not initialized");
+        consumer_ = std::make_unique<Wrapper>(std::move(consumer_), std::forward<Args>(args)...);
+    }
+
+    template <typename Wrapper>
+    static void UnwrapConsumer() {
+        std::unique_lock lock{mutex_};
+        if (auto* wrapper = dynamic_cast<Wrapper*>(consumer_.get())) {
+            consumer_ = wrapper->ReleaseConsumer();
+        }
     }
 
 private:
