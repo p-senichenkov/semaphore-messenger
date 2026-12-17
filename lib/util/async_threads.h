@@ -24,8 +24,11 @@ public:
     AsyncThreads& operator=(AsyncThreads&&) = delete;
 
     ~AsyncThreads() {
-        if (!stopped_.test_and_set()) {
-            Stop();
+        StopWorkers();
+        checking_thread_.request_stop();
+
+        if (!promise_is_set_.test_and_set()) {
+            promise_.set_value();
         }
     }
 
@@ -34,20 +37,19 @@ public:
         return promise_.get_future();
     }
 
-    void Stop() noexcept;
-
 private:
     std::exception_ptr CheckThreads();
+    void StopWorkers() noexcept;
 
-    constexpr static auto kCheckTimeout = std::chrono::milliseconds{10};
     constexpr static auto kCheckPeriod = std::chrono::milliseconds{500};
 
     std::vector<std::jthread> threads_;
     std::vector<std::future<void>> futures_;
-    std::jthread checking_thread_;
-    std::atomic_flag stopped_ = ATOMIC_FLAG_INIT;
 
     std::promise<void> promise_;
     std::atomic_flag promise_is_set_ = ATOMIC_FLAG_INIT;
+
+    // Should be destroyed first
+    std::jthread checking_thread_;
 };
 }  // namespace messenger::util

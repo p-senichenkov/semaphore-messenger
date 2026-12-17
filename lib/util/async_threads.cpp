@@ -23,32 +23,30 @@ AsyncThreads::AsyncThreads(Tasks&& tasks) {
         while (!token.stop_requested()) {
             std::this_thread::sleep_for(kCheckPeriod);
             if (auto exc = CheckThreads()) {
-                promise_.set_exception(std::move(exc));
-                promise_is_set_.test_and_set();
-                Stop();
+                if (!promise_is_set_.test_and_set()) {
+                    promise_.set_exception(std::move(exc));
+                }
+                StopWorkers();
+                break;
             }
         }
     }};
 }
 
-void AsyncThreads::Stop() noexcept {
+void AsyncThreads::StopWorkers() noexcept {
     for (auto& thread : threads_) {
         thread.request_stop();
     }
-    checking_thread_.request_stop();
-
-    if (!promise_is_set_.test_and_set()) {
-        promise_.set_value();
-    }
-    stopped_.test_and_set();
 }
 
 std::exception_ptr AsyncThreads::CheckThreads() {
+    using namespace std::chrono_literals;
+
     for (auto& future : futures_) {
         if (!future.valid()) {
             continue;
         }
-        if (future.wait_for(kCheckTimeout) == std::future_status::ready) {
+        if (future.wait_for(0ms) == std::future_status::ready) {
             try {
                 future.get();
             } catch (std::exception const& exc) {
