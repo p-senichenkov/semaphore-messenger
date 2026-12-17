@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <deque>
+#include <mutex>
 #include <string>
 
 #include "tui/graphic/widgets/widget.h"
@@ -16,6 +17,7 @@ public:
 
 private:
     std::size_t capacity_;
+    mutable std::mutex mutex_;
     std::deque<std::wstring> lines_;
 };
 }  // namespace tui
