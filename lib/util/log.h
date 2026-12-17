@@ -6,7 +6,6 @@
 #include <memory>
 #include <mutex>
 #include <ostream>
-#include <shared_mutex>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -63,10 +62,10 @@ private:
 
 class GlobalLogConfig {
 public:
-    static detail::ILogConsumer& Consumer() {
-        std::shared_lock lock{mutex_};
+    static void Consume(std::string&& msg) {
+        std::unique_lock lock{mutex_};
         ENSURE_MSG(consumer_, "Logging not initialized");
-        return *consumer_;
+        consumer_->Consume(std::move(msg));
     }
 
     constexpr static bool IsEnabledForLevel(detail::ELogLevel level) noexcept {
@@ -91,7 +90,7 @@ private:
 
     inline static std::unique_ptr<detail::ILogConsumer> consumer_ =
             std::make_unique<detail::StreamConsumer>(&std::cerr);
-    inline static std::shared_mutex mutex_;
+    inline static std::mutex mutex_;
 
     constexpr static detail::ELogLevel kLogLevel =
 #if defined(MSG_LOG_LEVEL)
@@ -126,7 +125,7 @@ public:
 
     ~LogWriter() {
         if constexpr (GlobalLogConfig::IsEnabledForLevel(Level)) {
-            GlobalLogConfig::Consumer().Consume(std::format("{}\n", std::move(oss_).str()));
+            GlobalLogConfig::Consume(std::format("{}\n", std::move(oss_).str()));
         }
     }
 
