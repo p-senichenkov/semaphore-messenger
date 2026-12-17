@@ -3,6 +3,7 @@
 ## Dependencies
 
 - For core library: **Linux**
+- For building: **CMake 4.0+**, any generator (e. g. **Make**) and C++20 toolchain
 - For CLI: **Boost::program_options** 1.70+
 - For TUI: **ncurses** with wide-character support
 
@@ -10,13 +11,12 @@
 
 ### Install dependencies
 
-If you are building CLI (*it's enabled by default*), install Boost::options. You have two options:
-- Install Boost::program_options **development headers** with your favourite package manager (apt calls it `boost-program-options-devel`).
+If you are building CLI (*it's enabled by default*), install Boost::program_options. You have two options:
+- Install Boost::program_options **development package** with your favourite package manager (`libboost-program-options-dev` on Debian and Ubuntu).
 - Build Boost from source following the [official guide](https://www.boost.org/doc/user-guide/getting-started.html#from-source). Make sure to point `BOOST_ROOT` environemnt variable to your installation in this case.
 
 If you are building TUI (*it's enabled by default*), make sure that `ncurses` **development headers** are installed.
 Apt calls it `libncurses-dev`.
-If CMake complains about ncurses during the build, you can also try `libncursesw5-dev`.
 
 ### Build
 
@@ -29,10 +29,10 @@ cmake -B build . && cmake --build build
 
 To list build options:
 ```shell
-cmake -LH
+cmake -LH -N build
 ```
 
-Useful options:
+Useful options (add them to the `cmake -B build .` command):
 - `-DMSG_BUILD_CLI=Off` -- don't build CLI
 - `-DMSG_BUILD_TUI=Off` -- don't build TUI
 - `-DMSG_BUILD_TESTS=Off` -- don't build unit-tests

@@ -6,8 +6,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_COLOR_DIAGNOSTICS ON)
 set(CMAKE_SKIP_INSTALL_RULES ON)
 
-set(CACHE{MSG_LOG_LEVEL} TYPE STRING HELP "Possible values: DEBUG, INFO" VALUE
-                         "INFO")
+set(MSG_LOG_LEVEL "INFO" CACHE STRING "Possible values: DEBUG, INFO")
+if("${MSG_LOG_LEVEL}" STREQUAL "")
+  message(FATAL_ERROR
+    "MSG_LOG_LEVEL is empty. Set it with -DMSG_LOG_LEVEL=INFO or -DMSG_LOG_LEVEL=DEBUG.")
+endif()
+
 option(MSG_BUILD_CLI "Build CLI" ON)
 option(MSG_BUILD_TUI "Build TUI" ON)
 option(MSG_BUILD_TESTS "Build unit-tests" ON)

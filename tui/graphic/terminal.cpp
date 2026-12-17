@@ -3,11 +3,10 @@
 #include <cerrno>
 #include <clocale>
 #include <future>
-#include <ncursesw/curses.h>
 #include <optional>
 #include <stdexcept>
 
-#include "tui/graphic/terminal.h"
+#include "tui/graphic/ncurses.h"
 
 using namespace tui;
 
