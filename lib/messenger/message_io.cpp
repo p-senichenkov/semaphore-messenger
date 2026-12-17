@@ -63,7 +63,7 @@ void MessageIO::TryWrite(std::string&& message) {
     if (message.empty()) {
         throw WriteError{"Empty message"};
     }
-    if (message.size() > kMaxPayloadSizeBytes) {
+    if (message.size() >= kMaxPayloadSizeBytes) {
         throw WriteError{"Message is too long"};
     }
 

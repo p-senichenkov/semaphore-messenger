@@ -41,13 +41,13 @@ void MessengerHolder::SendMessages(std::stop_token token) {
     while (!token.stop_requested()) {
         auto msg = input_.GetValue(kInputTimeout);
         if (msg && !msg->empty()) {
-            if (msg->size() >= messenger::kMaxPayloadSizeBytes) {
+            auto narrow_msg = util::Narrow(*msg);
+            if (narrow_msg.size() >= messenger::kMaxPayloadSizeBytes) {
                 LOG(INFO) << "Message is too long, maximum size is "
-                          << messenger::kMaxPayloadSizeBytes << " bytes\n";
+                          << messenger::kMaxPayloadSizeBytes - 1 << " bytes\n";
                 continue;
             }
             message_feed_.Append(std::wstring{kOurMessagePrefix} + *msg);
-            auto narrow_msg = util::Narrow(*msg);
             LOG(DEBUG) << "Sending message: " << narrow_msg;
             messenger_->Write(std::move(narrow_msg), token);
         }

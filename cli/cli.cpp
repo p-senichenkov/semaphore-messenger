@@ -75,8 +75,8 @@ void CliBase::SendMessages(std::stop_token token) {
         }
         auto line = std::move(*maybe_line);
         if (line.size() >= messenger::kMaxPayloadSizeBytes) {
-            std::cout << "Message is too long. Max size is " << messenger::kMaxPayloadSizeBytes
-                      << '\n';
+            std::cout << "Message is too long. Max size is " << messenger::kMaxPayloadSizeBytes - 1
+                      << " bytes\n";
         } else if (line.empty()) {
             LOG(INFO) << "Skipping empty message...\n";
         } else {
