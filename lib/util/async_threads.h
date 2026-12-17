@@ -24,6 +24,10 @@ public:
     AsyncThreads& operator=(AsyncThreads&&) = delete;
 
     ~AsyncThreads() {
+        Stop();
+    }
+
+    void Stop() {
         StopWorkers();
         checking_thread_.request_stop();
 
