@@ -3,7 +3,7 @@
 ## Dependencies
 
 - For core library: **Linux**
-- For building: **CMake 4.0+**, any generator (e. g. **Make**) and C++20 toolchain
+- For building: **CMake 3.27+**, any generator (e. g. **Make**) and C++20 toolchain
 - For CLI: **Boost::program_options** 1.70+
 - For TUI: **ncurses** with wide-character support
 
