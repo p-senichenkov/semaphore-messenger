@@ -101,8 +101,6 @@ private:
 #endif
 };
 
-#undef MSG_LOG_LEVEL
-
 inline void Log2Stderr() {
     GlobalLogConfig::SetConsumer(std::make_unique<detail::StreamConsumer>(&std::cerr));
 }
